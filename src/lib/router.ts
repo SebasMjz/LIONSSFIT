@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** Rutas disponibles (la app es un SPA con history API). */
-export const KNOWN_ROUTES = ['/', '/tienda', '/novedades', '/estudio'] as const;
+export const KNOWN_ROUTES = ['/', '/tienda', '/novedades', '/estudio', '/admin', '/panel'] as const;
 export type KnownRoute = (typeof KNOWN_ROUTES)[number];
 
 /** Vista de producto: /producto/p1, /producto/p22… */

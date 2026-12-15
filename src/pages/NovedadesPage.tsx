@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarClock, Sparkles } from 'lucide-react';
-import { DROPS, PRODUCTS, formatBs, type Product } from '../data/catalog';
-import { DROP_STYLES, brandStyle, productAccent } from '../data/theme';
+import { formatBs, type Product } from '../data/catalog';
+import { brandStyle, dropStyle, productAccent } from '../data/theme';
+import { useCatalog } from '../state/CatalogContext';
 import SmartImage from '../components/SmartImage';
 import Reveal from '../components/Reveal';
 
@@ -32,23 +33,24 @@ function nextDropDate() {
 }
 
 export default function NovedadesPage({ onPreview }: { onPreview: (product: Product) => void }) {
+  const { products, drops } = useCatalog();
   const [drop, setDrop] = useState<string>('todos');
   const countdown = useCountdown(nextDropDate());
 
   const fresh = useMemo(() => {
-    const list = PRODUCTS.filter((product) => product.tag || product.drop === DROPS[0]);
+    const list = products.filter((product) => product.tag || product.drop === drops[0]);
     if (drop === 'todos') return list;
     return list.filter((product) => product.drop === drop);
-  }, [drop]);
+  }, [drop, products, drops]);
 
-  const heroProducts = PRODUCTS.filter((product) => product.tag === 'Nuevo').slice(0, 3);
+  const heroProducts = products.filter((product) => product.tag === 'Nuevo').slice(0, 3);
 
   return (
     <main className="bg-white pt-20 text-black">
       {/* cinta de color */}
       <div className="flex h-1.5">
-        {Object.values(DROP_STYLES).map((item) => (
-          <span key={item.label} className="h-full flex-1" style={{ backgroundColor: item.color }} />
+        {drops.map((name) => (
+          <span key={name} className="h-full flex-1" style={{ backgroundColor: dropStyle(name).color }} />
         ))}
       </div>
 
@@ -154,8 +156,8 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
               >
                 Todos
               </button>
-              {DROPS.map((item) => {
-                const style = DROP_STYLES[item];
+              {drops.map((item) => {
+                const style = dropStyle(item);
                 const active = drop === item;
                 return (
                   <button

@@ -33,6 +33,20 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
 `public/favicon-32x32.png`, `public/favicon-48x48.png`,
 `public/apple-touch-icon.png` y `public/icon-{192,512}.png`.
 
+## Panel de control (demo)
+
+- Ruta: **`/admin`** (login) → `/panel` (dashboard). También hay un enlace "Panel"
+  en el footer.
+- Credenciales sugeridas: `admin@leozma.com` / `leozma2026`
+  — en realidad **cualquier correo y contraseña funcionan**: no hay backend.
+- El dashboard administra productos, drops, cajas sorpresa y tarjetas de puntos.
+  Los cambios se guardan en `localStorage` (`leozma:catalog:v1`) y se reflejan
+  en la tienda pública al instante. Hay un botón **Restablecer** para volver al
+  catálogo original.
+
+Archivos: `src/state/CatalogContext.tsx` (estado compartido),
+`src/state/auth.ts` (sesión de demo) y `src/pages/admin/*`.
+
 ## Deploy
 
 El repo está conectado a [Vercel](https://vercel.com); cada push a `main`

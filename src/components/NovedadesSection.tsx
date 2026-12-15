@@ -1,6 +1,7 @@
 import { ArrowRight, Sparkles } from 'lucide-react';
-import { PRODUCTS, formatBs, type Product } from '../data/catalog';
+import { formatBs, type Product } from '../data/catalog';
 import { brandStyle, productAccent } from '../data/theme';
+import { useCatalog } from '../state/CatalogContext';
 import SmartImage from './SmartImage';
 import Reveal from './Reveal';
 
@@ -9,8 +10,9 @@ import Reveal from './Reveal';
  * que redirige a la vista completa de novedades (misma pestaña, vista aparte).
  */
 export default function NovedadesSection({ onPreview }: { onPreview: (product: Product) => void }) {
-  const fresh = PRODUCTS.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').slice(0, 6);
-  const rest = PRODUCTS.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').length - fresh.length;
+  const { products } = useCatalog();
+  const fresh = products.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').slice(0, 6);
+  const rest = products.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').length - fresh.length;
 
   return (
     <section id="novedades" className="relative overflow-hidden bg-white py-20 text-black sm:py-28">

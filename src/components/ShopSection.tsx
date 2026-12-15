@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Filter, Grid2X2, List, Loader2, Plus, SlidersHorizontal, X } from 'lucide-react';
-import { DROPS, PRODUCTS, formatBs, type Category, type Gender, type Product } from '../data/catalog';
-import { BRAND_STYLES, DROP_STYLES, brandStyle } from '../data/theme';
+import { formatBs, type Category, type Gender, type Product } from '../data/catalog';
+import { BRAND_STYLES, DROP_STYLES, brandStyle, dropStyle } from '../data/theme';
+import { useCatalog } from '../state/CatalogContext';
 import SmartImage from './SmartImage';
 
 const GENDER_OPTIONS: { id: Gender | 'todos'; label: string }[] = [
@@ -77,6 +78,7 @@ interface FiltersProps {
 }
 
 function FilterPanel({ gender, category, drop, setGender, setCategory, setDrop, close }: FiltersProps) {
+  const { drops } = useCatalog();
   const reset = () => {
     setGender('todos');
     setCategory('todas');
@@ -139,10 +141,10 @@ function FilterPanel({ gender, category, drop, setGender, setCategory, setDrop, 
               <span>Todos los drops</span>
               <input type="radio" name="drop" checked={drop === 'todos'} onChange={() => setDrop('todos')} className="h-4 w-4 accent-black" />
             </label>
-            {DROPS.map((item) => (
+            {drops.map((item) => (
               <label key={item} className="flex cursor-pointer items-center justify-between gap-2 text-sm">
                 <span className="flex items-center gap-2 truncate">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: DROP_STYLES[item].color }} />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: dropStyle(item).color }} />
                   <span className="truncate">{item.replace('Drop ', '')}</span>
                 </span>
                 <input type="radio" name="drop" checked={drop === item} onChange={() => setDrop(item)} className="h-4 w-4 accent-black" />
@@ -191,6 +193,7 @@ function CardSkeleton() {
 }
 
 export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (product: Product) => void; onQuickAdd: (product: Product) => void }) {
+  const { products } = useCatalog();
   const [gender, setGender] = useState<Gender | 'todos'>('todos');
   const [category, setCategory] = useState<Category | 'todas'>('todas');
   const [drop, setDrop] = useState('todos');
@@ -209,7 +212,7 @@ export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (pro
   }, [justAdded]);
 
   const filtered = useMemo(() => {
-    const result = PRODUCTS.filter(
+    const result = products.filter(
       (product) =>
         (gender === 'todos' || product.gender === gender) &&
         (category === 'todas' || product.category === category) &&
@@ -219,7 +222,7 @@ export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (pro
     if (sort === 'price-high') return [...result].sort((a, b) => b.price - a.price);
     if (sort === 'new') return [...result].sort((a, b) => Number(Boolean(b.tag)) - Number(Boolean(a.tag)));
     return result;
-  }, [category, drop, gender, sort]);
+  }, [category, drop, gender, sort, products]);
 
   // se nota el "cargando" al aplicar cualquier filtro
   useEffect(() => {

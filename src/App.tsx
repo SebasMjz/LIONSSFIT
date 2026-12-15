@@ -9,7 +9,8 @@ import PageSkeleton from './components/PageSkeleton';
 import { animate } from './lib/animate';
 import { useCart } from './hooks/useCart';
 import { navigate, normalizeRoute, productRoute, productIdFromRoute, useLinkInterceptor, useRoutePath } from './lib/router';
-import { POINTS_CARDS, type Product } from './data/catalog';
+import { type Product } from './data/catalog';
+import { useCatalog } from './state/CatalogContext';
 
 // Cada vista se descarga bajo demanda: se nota que "carga" al cambiar de sección.
 const Home = lazy(() => import('./pages/Home'));
@@ -17,12 +18,16 @@ const StorePage = lazy(() => import('./components/StorePage'));
 const NovedadesPage = lazy(() => import('./pages/NovedadesPage'));
 const StudioPage = lazy(() => import('./pages/StudioPage'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
+// el panel vive en su propio árbol (sin navbar ni footer de la tienda)
+const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 
 const ROUTE_LABEL: Record<string, string> = {
   '/': 'Cargando inicio',
   '/tienda': 'Cargando la tienda',
   '/novedades': 'Cargando novedades',
   '/estudio': 'Cargando estudio 3D',
+  '/admin': 'Cargando el panel',
+  '/panel': 'Cargando el panel',
 };
 
 /** Fallback de Suspense que además avisa a la App que hay una carga en curso. */
@@ -36,6 +41,7 @@ function RouteFallback({ label, onBusy }: { label: string; onBusy: (busy: boolea
 
 export default function App() {
   const cart = useCart();
+  const { cards } = useCatalog();
   const pathname = useRoutePath();
   const route = normalizeRoute(pathname);
 
@@ -49,6 +55,8 @@ export default function App() {
   const firstRoute = useRef(true);
   const busy = transitioning || routeBusy;
   const productId = productIdFromRoute(route);
+  // el panel (/admin y /panel) tiene su propio layout: sin navbar, footer ni carrito
+  const isAdminRoute = route === '/admin' || route === '/panel';
 
   useLinkInterceptor();
 
@@ -97,11 +105,21 @@ export default function App() {
   };
 
   const handleBuyCard = (cardId: string) => {
-    const card = POINTS_CARDS.find((item) => item.id === cardId);
+    const card = cards.find((item) => item.id === cardId);
     if (!card) return;
     setCheckout({ total: card.price, points: card.points });
     animate('lz-confetti', { burst: true, zIndex: 95 });
   };
+
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen bg-ink-950 font-body text-white antialiased">
+        <Suspense fallback={<PageSkeleton label="Cargando el panel" />}>
+          <AdminApp route={route} />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white font-body text-black antialiased">

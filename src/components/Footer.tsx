@@ -63,13 +63,19 @@ export default function Footer() {
         <div className="flex flex-col items-start justify-between gap-5 pt-8 text-xs text-white/40 sm:flex-row sm:items-center">
           <p>© 2026 Leozma. Todos los derechos reservados.</p>
           <div className="flex items-center gap-5">
+            <a
+              href="/admin"
+              className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/40 transition hover:text-brand-volt"
+              title="Panel de control (demo)"
+            >
+              Panel
+            </a>
             <a href="https://instagram.com" target="_blank" rel="noreferrer" className="transition hover:text-white">
               <Instagram className="h-4 w-4" />
             </a>
-            <a href="https://wa.me/59170000000" target="_blank" rel="noreferrer" className="transition hover:text-white">
+            <a href="https://wa.me/59176355469" target="_blank" rel="noreferrer" className="transition hover:text-white">
               WhatsApp
             </a>
-            <span>Precios en Bs</span>
           </div>
         </div>
       </div>

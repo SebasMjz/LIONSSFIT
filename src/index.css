@@ -136,3 +136,27 @@ select {
     opacity: 0;
   }
 }
+
+/* temblor del formulario del panel cuando falta un campo */
+@keyframes lz-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+.lz-shake {
+  animation: lz-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}

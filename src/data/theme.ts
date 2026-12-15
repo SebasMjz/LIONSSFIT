@@ -120,6 +120,23 @@ export const DROP_STYLES: Record<string, { color: string; label: string }> = {
   'Legacy Sale': { color: PALETTE.pink, label: 'Legacy Sale' },
 };
 
+const DROP_FALLBACK_COLORS = [PALETTE.volt, PALETTE.coral, PALETTE.electric, PALETTE.violet, PALETTE.sun, PALETTE.pink, PALETTE.teal];
+
+/**
+ * Color + etiqueta de un drop. Si el drop se creó desde el panel y no está en
+ * DROP_STYLES, se le asigna un color estable (mismo nombre → mismo color).
+ */
+export function dropStyle(drop: string): { color: string; label: string } {
+  const known = DROP_STYLES[drop];
+  if (known) return known;
+  let hash = 0;
+  for (let i = 0; i < drop.length; i += 1) hash = (hash * 31 + drop.charCodeAt(i)) >>> 0;
+  return {
+    color: DROP_FALLBACK_COLORS[hash % DROP_FALLBACK_COLORS.length],
+    label: drop.replace(/^Drop\s*\d*[:-]?\s*/i, '') || drop,
+  };
+}
+
 export const CATEGORY_STYLES: Record<string, { color: string; label: string }> = {
   hoodies: { color: PALETTE.violet, label: 'Hoodies' },
   camisetas: { color: PALETTE.electric, label: 'Camisetas' },

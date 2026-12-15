@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Box, ChevronRight, Heart, Image as ImageIcon, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
-import { PRODUCTS, formatBs, type Product } from '../data/catalog';
+import { formatBs, type Product } from '../data/catalog';
 import { brandStyle } from '../data/theme';
+import { useCatalog } from '../state/CatalogContext';
 import SmartImage from '../components/SmartImage';
 import Reveal from '../components/Reveal';
 import GarmentStudio from '../components/GarmentStudio';
@@ -25,7 +26,8 @@ interface ProductPageProps {
 }
 
 export default function ProductPage({ productId, onAdd }: ProductPageProps) {
-  const product = PRODUCTS.find((item) => item.id === productId);
+  const { products } = useCatalog();
+  const product = products.find((item) => item.id === productId);
 
   const [photo, setPhoto] = useState(0);
   const [media, setMedia] = useState<'foto' | '3d'>('foto');
@@ -35,12 +37,12 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
 
   const related = useMemo(() => {
     if (!product) return [];
-    const sameBrand = PRODUCTS.filter((item) => item.id !== product.id && item.brand === product.brand);
-    const sameCategory = PRODUCTS.filter(
+    const sameBrand = products.filter((item) => item.id !== product.id && item.brand === product.brand);
+    const sameCategory = products.filter(
       (item) => item.id !== product.id && item.category === product.category && item.brand !== product.brand,
     );
     return [...sameBrand, ...sameCategory].slice(0, 4);
-  }, [product]);
+  }, [product, products]);
 
   if (!product) {
     return (
@@ -317,7 +319,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             </dl>
 
             <a
-              href="https://wa.me/59170000000"
+              href="https://wa.me/59176355469"
               target="_blank"
               rel="noreferrer"
               className="mt-6 inline-flex items-center gap-3 border-b-2 border-black pb-2 text-xs font-bold uppercase tracking-[0.16em] transition hover:gap-5"

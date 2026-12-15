@@ -112,13 +112,13 @@ export const SURPRISE_BOXES: SurpriseBox[] = [
 
 export const POINTS_CARDS: PointsCard[] = [
   {
-    id: 'c1', name: 'Tarjeta Volt', price: 150, points: 1500, bonus: 'Sin bonus', gradient: 'from-zinc-700 via-zinc-800 to-black', perks: ['1.500 puntos al activar', '1 punto por cada Bs 1', 'Vigencia 6 meses'],
+    id: 'c1', name: 'Tarjeta Volt', price: 150, points: 1500, bonus: 'Sin bonus', gradient: 'from-zinc-300 to-zinc-700', perks: ['1.500 puntos al activar', '1 punto por cada Bs 1', 'Vigencia 6 meses'],
   },
   {
-    id: 'c2', name: 'Tarjeta Iron', price: 300, points: 3400, bonus: '+13% bonus', gradient: 'from-amber-500 via-orange-600 to-black', featured: true, perks: ['3.400 puntos al activar', '1 punto por cada Bs 1', 'Vigencia 12 meses', 'Acceso a preventas 24h antes'],
+    id: 'c2', name: 'Tarjeta Iron', price: 300, points: 3400, bonus: '+13% bonus', gradient: 'from-zinc-700 to-black', featured: true, perks: ['3.400 puntos al activar', '1 punto por cada Bs 1', 'Vigencia 12 meses', 'Acceso a preventas 24h antes'],
   },
   {
-    id: 'c3', name: 'Tarjeta Beast', price: 550, points: 6600, bonus: '+20% bonus', gradient: 'from-ember-500 via-red-700 to-black', perks: ['6.600 puntos al activar', '1.5 puntos por cada Bs 1', 'Vigencia 18 meses', 'Preventas + envío gratis todo el año'],
+    id: 'c3', name: 'Tarjeta Beast', price: 550, points: 6600, bonus: '+20% bonus', gradient: 'from-zinc-500 via-black to-black', perks: ['6.600 puntos al activar', '1.5 puntos por cada Bs 1', 'Vigencia 18 meses', 'Preventas + envío gratis todo el año'],
   },
 ];
 
