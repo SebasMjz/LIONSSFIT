@@ -35,8 +35,13 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
 
 ## Panel de control (demo)
 
-- Ruta: **`/admin`** (login) → `/panel` (dashboard). También hay un enlace "Panel"
-  en el footer.
+- **Direcciones** (el enlace discreto "Iniciar sesión" del footer apunta a `/admin`):
+
+  | Entorno | Login | Dashboard |
+  | --- | --- | --- |
+  | Local | `http://localhost:5173/admin` | `http://localhost:5173/panel` |
+  | Producción (Vercel) | `https://<proyecto>.vercel.app/admin` | `https://<proyecto>.vercel.app/panel` |
+
 - Credenciales sugeridas: `admin@leozma.com` / `leozma2026`
   — en realidad **cualquier correo y contraseña funcionan**: no hay backend.
 - El dashboard administra productos, drops, cajas sorpresa y tarjetas de puntos.

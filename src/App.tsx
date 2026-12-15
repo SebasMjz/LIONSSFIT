@@ -60,9 +60,9 @@ export default function App() {
 
   useLinkInterceptor();
 
-  // pantalla de entrada (se ve completa y después hace fade, no corta de golpe)
+  // pantalla de entrada: logo breve y fade — nada de esperas largas
   useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 2800);
+    const timer = setTimeout(() => setLoading(false), 700);
     return () => clearTimeout(timer);
   }, []);
 

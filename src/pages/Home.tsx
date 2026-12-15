@@ -1,7 +1,7 @@
 import { ArrowRight, Box, MoveRight } from 'lucide-react';
 import Hero from '../components/Hero';
 import NovedadesSection from '../components/NovedadesSection';
-import Marquee from '../components/Marquee';
+import LogoBand from '../components/LogoBand';
 import VideoReel from '../components/VideoReel';
 import BrandsSection from '../components/BrandsSection';
 import BoxesSection from '../components/BoxesSection';
@@ -63,7 +63,7 @@ export default function Home({ onPreview, onOpenBox, onBuyCard }: HomeProps) {
     <main>
       <Hero />
       <NovedadesSection onPreview={onPreview} />
-      <Marquee />
+      <LogoBand />
       <VideoReel />
       <BrandsSection />
       <StudioTeaser />
