@@ -55,6 +55,7 @@ export default function PosPanel() {
   const [payment, setPayment] = useState<PaymentMethod>('efectivo');
   const [recibido, setRecibido] = useState('');
   const [done, setDone] = useState<Sale | null>(null);
+  const [mobileTicket, setMobileTicket] = useState(false);
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
 
@@ -187,6 +188,7 @@ export default function PosPanel() {
     setRecibido('');
     setPayment('efectivo');
     setDone(null);
+    setMobileTicket(false);
   };
 
   return (
@@ -228,9 +230,9 @@ export default function PosPanel() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
+        <div className="grid gap-4 lg:h-[calc(100dvh-280px)] lg:min-h-[350px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
           {/* ——— IZQUIERDA: productos ——— */}
-          <section className="min-w-0">
+          <section className="flex min-h-0 min-w-0 flex-col pb-20 lg:pb-0">
             <div className={`${cardCls} p-4`}>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
@@ -263,7 +265,7 @@ export default function PosPanel() {
             </div>
 
             {visible.length > 0 ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-4 grid content-start gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 sm:grid-cols-2 xl:grid-cols-3">
                 {visible.map((product) => (
                   <button
                     key={product.id}
@@ -274,7 +276,7 @@ export default function PosPanel() {
                       product.stock === 0 ? 'cursor-not-allowed opacity-40' : 'hover:border-black/40'
                     }`}
                   >
-                    <img src={product.image} alt={product.name} loading="lazy" className="h-24 w-full object-cover" />
+                    <img src={product.image} alt={product.name} loading="lazy" className="h-20 w-full object-cover" />
                     <div className="flex flex-1 flex-col p-3">
                       <p className="truncate text-sm font-semibold text-black" title={product.name}>
                         {product.name}
@@ -297,14 +299,15 @@ export default function PosPanel() {
           </section>
 
           {/* ——— DERECHA: ticket ——— */}
-          <aside className={`${cardCls} flex flex-col self-start lg:sticky lg:top-6`}>
-            <header className="flex items-center justify-between gap-3 border-b border-black/10 px-4 py-3.5">
+          <aside className={`${cardCls} ${mobileTicket ? 'fixed inset-0 z-[60] flex h-[100dvh]' : 'hidden'} flex-col overflow-y-auto lg:relative lg:inset-auto lg:z-auto lg:flex lg:h-full lg:min-h-0`}>
+            <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3.5">
               <div className="flex items-baseline gap-2">
                 <h2 className="font-display text-sm uppercase text-black">Ticket actual</h2>
                 <span className="text-[11px] text-black/45">
                   {ticket.length} {ticket.length === 1 ? 'renglón' : 'renglones'}
                 </span>
               </div>
+              <button type="button" onClick={() => setMobileTicket(false)} aria-label="Cerrar ticket" className="ml-auto inline-flex h-9 w-9 items-center justify-center border border-black/10 lg:hidden"><X className="h-4 w-4" /></button>
               {ticket.length > 0 && (
                 <button
                   type="button"
@@ -506,7 +509,7 @@ export default function PosPanel() {
             </div>
 
             {/* cobrar */}
-            <div className="border-t border-black/10 p-4">
+            <div className="sticky bottom-0 z-10 mt-auto border-t border-black/10 bg-white p-4 shadow-[0_-8px_20px_rgba(0,0,0,0.05)]">
               <button type="button" onClick={charge} disabled={!canCharge} className={`${btnPrimary} w-full`}>
                 Cobrar
               </button>
@@ -517,6 +520,10 @@ export default function PosPanel() {
               )}
             </div>
           </aside>
+          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-black/10 bg-white p-3 shadow-lg lg:hidden">
+            <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-widest text-black/45">{ticket.reduce((sum, line) => sum + line.qty, 0)} prendas</p><p className="font-display text-lg">{formatBs(total)}</p></div>
+            <button type="button" onClick={() => setMobileTicket(true)} className={btnPrimary}>Ver ticket · Cobrar</button>
+          </div>
         </div>
       )}
 

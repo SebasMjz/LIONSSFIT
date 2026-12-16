@@ -19,6 +19,7 @@ export default function Checkout({ total, pointsEarned, summary, onDone }: Check
           </svg>
         </div>
         <h3 className="mt-6 font-display text-2xl">PEDIDO CONFIRMADO</h3>
+        {summary && <p className="mt-2 text-xs font-bold uppercase tracking-widest text-black/50">Pago simulado por {summary.payment === 'tarjeta' ? 'tarjeta' : 'QR'} · pedido enviado al tablero</p>}
         <p className="mt-2 text-black/60">
           Compra simulada de <span className="font-bold text-black">Bs {total.toLocaleString('es-BO', { minimumFractionDigits: 2 })}</span>. Tu pedido quedaría registrado para entrega en Bolivia.
         </p>

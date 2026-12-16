@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Loader2, Pencil, Plus, Search, Star, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Pencil, Plus, Search, Star, Trash2, UploadCloud, X } from 'lucide-react';
 import { BRAND_NAMES } from '../../data/theme';
 import { formatBs, type Brand, type Category, type Gender, type Product } from '../../data/catalog';
 import type { GarmentId } from '../../data/garments';
 import { MAX_IMAGES, fileToDataUrl } from '../../lib/images';
 import { useCatalog } from '../../state/CatalogContext';
-import { Confirm, Field, Modal, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
+import { Confirm, Field, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
 
 const GENDERS: { id: Gender; label: string }[] = [
   { id: 'hombre', label: 'Hombre' },
@@ -242,6 +242,7 @@ export default function ProductsPanel() {
 
   return (
     <div>
+      <div className={draft ? 'hidden' : ''}>
       <SectionHeader title="PRODUCTOS" subtitle="Prendas visibles en la tienda: precio, costo, stock, fotos y etiquetas.">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nuevo producto
@@ -413,23 +414,16 @@ export default function ProductsPanel() {
           </div>
         </div>
       )}
+      </div>
 
-      {/* formulario */}
-      <Modal
-        open={draft !== null}
-        title={isNew ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO'}
-        subtitle={isNew ? 'Se publica en la tienda al guardar.' : `Editando ${draft?.id}`}
-        onClose={close}
-        width="max-w-3xl"
-        footer={
-          <>
-            <button onClick={close} className={btnGhost}>Cancelar</button>
-            <button onClick={save} disabled={processing} className={btnPrimary}>{processing ? 'Procesando fotos…' : isNew ? 'Agregar' : 'Guardar cambios'}</button>
-          </>
-        }
-      >
-        {draft && (
-          <div>
+      {/* formulario en página completa, sin modal ni scroll interior */}
+      {draft && (
+        <section className="min-h-[70vh]">
+          <button type="button" onClick={close} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-black/55 hover:text-black">
+            <ArrowLeft className="h-4 w-4" /> Volver a productos
+          </button>
+          <SectionHeader title={isNew ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO'} subtitle={isNew ? 'Completá los datos y publicá la prenda.' : `Editando ${draft.id}`} />
+          <div className="border border-black/10 bg-white p-5 pb-24 sm:p-8 sm:pb-24">
             {/* 1. información */}
             <BlockTitle>Información</BlockTitle>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -625,8 +619,12 @@ export default function ProductsPanel() {
               <p className="mt-5 border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-500">{formError}</p>
             )}
           </div>
-        )}
-      </Modal>
+          <div className="sticky bottom-0 z-20 -mx-5 flex flex-wrap items-center justify-end gap-3 border-t border-black/10 bg-white/95 px-5 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur sm:mx-0 sm:px-8">
+            <button onClick={close} className={btnGhost}>Cancelar</button>
+            <button onClick={save} disabled={processing} className={btnPrimary}>{processing ? 'Procesando fotos…' : isNew ? 'Publicar producto' : 'Guardar cambios'}</button>
+          </div>
+        </section>
+      )}
 
       <Confirm
         open={toDelete !== null}

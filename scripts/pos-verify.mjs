@@ -63,7 +63,7 @@ try {
   const upload = await page.$('input[type=file]');
   await upload.uploadFile('public/icon-192.png');
   await page.waitForFunction(() => document.body.innerText.includes('1 de 6 fotos') && !document.body.innerText.includes('Procesando'));
-  await click('Agregar');
+  await click('Publicar producto');
   await waitText('Prenda Prueba POS');
   const product = await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('leozma:catalog:v1'));
@@ -117,6 +117,7 @@ try {
   await page.type('#lz-discount', 'PRUEBA10');
   await click('Aplicar');
   await waitText('Descuento (PRUEBA10)');
+  await click('Tarjeta');
   await click('FINALIZAR COMPRA');
   await waitText('PEDIDO CONFIRMADO');
   const store = await page.evaluate(() => {
@@ -127,7 +128,31 @@ try {
       uses: data.discountCodes.find((c) => c.code === 'PRUEBA10').uses,
     };
   });
-  test(store.sale.channel === 'tienda' && store.sale.discountCode === 'PRUEBA10' && store.stock === 11 && store.uses === 2, 'tienda registra descuento, venta y stock');
+  test(store.sale.channel === 'tienda' && store.sale.payment === 'tarjeta' && store.sale.discountCode === 'PRUEBA10' && store.stock === 11 && store.uses === 2, 'tienda registra pago simulado por tarjeta, descuento, venta y stock');
+  await page.goto(`${base}/panel`, { waitUntil: 'domcontentloaded' });
+  await waitText('RESUMEN');
+  await click('Pedidos', 'nav button');
+  await waitText(store.sale.id.toUpperCase());
+  await click('Preparando');
+  test(await page.evaluate((id) => JSON.parse(localStorage.getItem('leozma:catalog:v1')).sales.find((sale) => sale.id === id)?.orderStatus === 'preparando', store.sale.id), 'pedido web avanza en Kanban');
+  await click('Ventas', 'nav button');
+  await click(`Editar ${store.sale.id}`, 'button[aria-label]');
+  const qtyInput = await page.$('input[type=number]');
+  await qtyInput.click({ clickCount: 3 });
+  await qtyInput.type('2');
+  await click('Guardar ajuste');
+  test(await page.evaluate((id) => {
+    const data = JSON.parse(localStorage.getItem('leozma:catalog:v1'));
+    return data.products.find((p) => p.id === 'p1').stock === 10 && data.sales.find((sale) => sale.id === id).items[0].qty === 2;
+  }, store.sale.id), 'editar venta reconcilia inventario');
+  await click(`Anular ${store.sale.id}`, 'button[aria-label]');
+  await click('Anular venta', 'button');
+  test(await page.evaluate((id) => {
+    const data = JSON.parse(localStorage.getItem('leozma:catalog:v1'));
+    return data.products.find((p) => p.id === 'p1').stock === 12
+      && data.sales.find((sale) => sale.id === id).status === 'anulada'
+      && data.sales.find((sale) => sale.id === id).history.length >= 2;
+  }, store.sale.id), 'anular conserva historial y devuelve stock');
   console.log('Errores de consola:', errors.length);
   if (errors.length) console.log(errors.slice(0, 4));
 } finally {

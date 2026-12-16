@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ClipboardList,
   PanelLeft,
   RotateCcw,
   ShoppingCart,
@@ -24,15 +25,17 @@ import PosPanel from './PosPanel';
 import ProductsPanel from './ProductsPanel';
 import DiscountsPanel from './DiscountsPanel';
 import SalesPanel from './SalesPanel';
+import OrdersPanel from './OrdersPanel';
 import DropsPanel from './DropsPanel';
 import BoxesPanel from './BoxesPanel';
 import CardsPanel from './CardsPanel';
 
-export type SectionId = 'resumen' | 'venta' | 'productos' | 'descuentos' | 'movimientos' | 'drops' | 'cajas' | 'tarjetas';
+export type SectionId = 'resumen' | 'venta' | 'pedidos' | 'productos' | 'descuentos' | 'movimientos' | 'drops' | 'cajas' | 'tarjetas';
 
 const SECTIONS: { id: SectionId; label: string; icon: typeof Package; hint: string }[] = [
   { id: 'resumen', label: 'Resumen', icon: LayoutGrid, hint: 'Todo de un vistazo' },
   { id: 'venta', label: 'Punto de venta', icon: ShoppingCart, hint: 'Cobrar rápido' },
+  { id: 'pedidos', label: 'Pedidos', icon: ClipboardList, hint: 'Tablero de despacho' },
   { id: 'productos', label: 'Productos', icon: Package, hint: 'Catálogo de prendas' },
   { id: 'descuentos', label: 'Descuentos', icon: TicketPercent, hint: 'Códigos de descuento' },
   { id: 'movimientos', label: 'Ventas', icon: TrendingUp, hint: 'Ingresos y movimientos' },
@@ -72,6 +75,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
   const counts: Record<SectionId, number> = {
     resumen: 0,
     venta: 0,
+    pedidos: sales.filter((sale) => sale.channel === 'tienda' && sale.status !== 'anulada' && sale.orderStatus !== 'entregado').length,
     productos: products.length,
     descuentos: discountCodes.length,
     movimientos: sales.length,
@@ -152,13 +156,13 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       >
         {collapsed ? (
           <div className="flex flex-col items-center gap-3 border-b border-black/10 px-3 py-5">
-            <img src={logoUrl} alt="LEOZMA" className="h-7 w-auto" />
+            <img src={logoUrl} alt="LEOZMA" className="h-7 w-auto brightness-0" />
             {toggleBtn}
           </div>
         ) : (
           <div className="flex items-start justify-between gap-2 border-b border-black/10 px-5 py-6">
             <div className="min-w-0">
-              <img src={logoUrl} alt="LEOZMA" className="h-9 w-auto" />
+              <img src={logoUrl} alt="LEOZMA" className="h-9 w-auto brightness-0" />
               <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.24em] text-black/40">Panel de control</p>
             </div>
             {toggleBtn}
@@ -199,7 +203,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       <header className="sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="LEOZMA" className="h-8 w-auto" />
+            <img src={logoUrl} alt="LEOZMA" className="h-8 w-auto brightness-0" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-black/50">Panel</span>
           </div>
           <button onClick={() => setMenuOpen((value) => !value)} aria-label="Menú" className={btnIcon}>
@@ -236,6 +240,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
 
           {section === 'resumen' && <Overview onNavigate={goTo} />}
           {section === 'venta' && <PosPanel />}
+          {section === 'pedidos' && <OrdersPanel />}
           {section === 'productos' && <ProductsPanel />}
           {section === 'descuentos' && <DiscountsPanel />}
           {section === 'movimientos' && <SalesPanel />}
@@ -248,7 +253,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       <Confirm
         open={resetOpen}
         title="Restablecer la demo"
-        message="Se descartan todos los cambios (productos, drops, cajas, tarjetas, códigos de descuento y ventas) y vuelve el catálogo original de Leozma."
+        message="Se restablecen productos, drops, cajas y tarjetas. Las ventas, pedidos y códigos de descuento se conservan en el historial."
         confirmLabel="Restablecer"
         onConfirm={() => {
           reset();

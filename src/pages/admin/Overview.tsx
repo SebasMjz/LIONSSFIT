@@ -1,5 +1,5 @@
-import { ArrowRight, Package, Plus, Receipt, ShoppingCart, Sparkles, Tag } from 'lucide-react';
-import { formatBs } from '../../data/catalog';
+import { ArrowRight, ClipboardList, Package, Plus, Receipt, ShoppingCart, Sparkles, Tag } from 'lucide-react';
+import { formatBs, PAYMENT_LABELS, type PaymentMethod } from '../../data/catalog';
 import { dropStyle } from '../../data/theme';
 import { useCatalog } from '../../state/CatalogContext';
 import { SectionHeader, Stat, btnPrimary, cardCls } from './ui';
@@ -19,20 +19,39 @@ const STATUS_STYLE: Record<string, string> = {
 
 const QUICK: { id: SectionId; label: string; icon: typeof Package; tint: string }[] = [
   { id: 'venta', label: 'Nueva venta', icon: ShoppingCart, tint: 'bg-brand-volt/25' },
-  { id: 'productos', label: 'Nuevo producto', icon: Package, tint: 'bg-brand-electric/10' },
+  { id: 'pedidos', label: 'Despachar pedidos', icon: ClipboardList, tint: 'bg-brand-electric/10' },
   { id: 'descuentos', label: 'Nuevo código', icon: Tag, tint: 'bg-brand-coral/15' },
-  { id: 'movimientos', label: 'Ver movimientos', icon: Receipt, tint: 'bg-brand-teal/15' },
+  { id: 'movimientos', label: 'Historial de ventas', icon: Receipt, tint: 'bg-brand-teal/15' },
 ];
 
 /** Resumen del panel: números de las ventas + atajos a cada sección. */
 export default function Overview({ onNavigate }: { onNavigate: (section: SectionId) => void }) {
   const { products, drops, dropMeta, boxes, cards, sales } = useCatalog();
 
-  const revenue = sales.reduce((total, sale) => total + sale.total, 0);
-  const profit = sales.reduce((total, sale) => total + sale.profit, 0);
+  const activeSales = sales.filter((sale) => sale.status !== 'anulada');
+  const todaySales = activeSales.filter((sale) => new Date(sale.date).toDateString() === new Date().toDateString());
+  const todayRevenue = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+  const todayProfit = todaySales.reduce((sum, sale) => sum + sale.profit, 0);
+  const revenue = activeSales.reduce((total, sale) => total + sale.total, 0);
+  const profit = activeSales.reduce((total, sale) => total + sale.profit, 0);
   const margin = revenue ? Math.round((profit / revenue) * 100) : 0;
-  const discounted = products.filter((product) => product.oldPrice).length;
-  const featuredBoxes = boxes.filter((box) => box.featured).length;
+  const pending = activeSales.filter((sale) => sale.channel === 'tienda' && (sale.orderStatus ?? 'nuevo') !== 'entregado').length;
+  const top = [...activeSales.flatMap((sale) => sale.items)].reduce((map, item) => {
+    const row = map.get(item.productId) ?? { name: item.name, qty: 0, amount: 0 };
+    row.qty += item.qty; row.amount += item.price * item.qty;
+    map.set(item.productId, row);
+    return map;
+  }, new Map<string, { name: string; qty: number; amount: number }>());
+  const best = [...top.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+  const daily = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (6 - index));
+    const amount = activeSales.filter((sale) => new Date(sale.date).toDateString() === day.toDateString()).reduce((sum, sale) => sum + sale.total, 0);
+    return { label: day.toLocaleDateString('es-BO', { weekday: 'short' }), amount };
+  });
+  const maxDaily = Math.max(1, ...daily.map((day) => day.amount));
+  const payments: PaymentMethod[] = ['efectivo', 'qr', 'tarjeta', 'transferencia'];
 
   const perDrop = drops.map((name) => ({
     name,
@@ -46,17 +65,32 @@ export default function Overview({ onNavigate }: { onNavigate: (section: Section
     <div>
       <SectionHeader
         title="RESUMEN"
-        subtitle="Estado del catálogo y de las ventas en vivo: lo que ves acá es lo que muestra la tienda."
+        subtitle="Tu negocio de un vistazo: ingresos, productos más vendidos y pedidos pendientes (datos de demostración)."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="Ingresos totales" value={formatBs(revenue)} hint="Ventas POS + tienda" accent="#4C6FFF" />
-        <Stat label="Ganancia" value={formatBs(profit)} hint={`${margin}% de margen`} accent="#B9FF52" />
-        <Stat label="Ventas" value={String(sales.length)} hint="Movimientos registrados" accent="#25D0B8" />
-        <Stat label="Productos" value={String(products.length)} hint={`${discounted} en oferta`} accent="#FF8066" />
-        <Stat label="Cajas sorpresa" value={String(boxes.length)} hint={`${featuredBoxes} destacada(s)`} accent="#A855F7" />
-        <Stat label="Tarjetas de puntos" value={String(cards.length)} hint="Planes de fidelización" accent="#FFD84D" />
+        <Stat label="Ingresos de hoy" value={formatBs(todayRevenue)} hint={`${todaySales.length} ventas hoy`} accent="#4C6FFF" />
+        <Stat label="Ganancia de hoy" value={formatBs(todayProfit)} hint="Ingreso menos costo de compra" accent="#B9FF52" />
+        <Stat label="Pedidos por despachar" value={String(pending)} hint="Tienda web · QR o tarjeta simulados" accent="#FF8066" />
+        <Stat label="Ventas totales" value={String(activeSales.length)} hint={`${formatBs(revenue)} facturados`} accent="#25D0B8" />
+        <Stat label="Margen global" value={`${margin}%`} hint={`${formatBs(profit)} de ganancia acumulada`} accent="#A855F7" />
+        <Stat label="Ticket promedio" value={formatBs(activeSales.length ? revenue / activeSales.length : 0)} hint={`${products.filter((p) => p.stock <= 3).length} productos con stock bajo`} accent="#FFD84D" />
       </div>
+      <div className="mt-6 grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <section className={`${cardCls} p-5`}>
+          <div className="flex items-center justify-between"><h2 className="font-display text-sm">INGRESOS · ÚLTIMOS 7 DÍAS</h2><span className="text-xs text-black/45">{formatBs(daily.reduce((sum, day) => sum + day.amount, 0))}</span></div>
+          <div className="mt-5 flex h-40 items-end gap-3 border-b border-black/10 pb-1">
+            {daily.map((day, index) => <div key={index} title={`${day.label}: ${formatBs(day.amount)}`} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex w-full flex-1 items-end justify-center"><span className="w-full max-w-10 bg-brand-electric" style={{ height: `${day.amount ? Math.max(4, day.amount / maxDaily * 100) : 2}%` }} /></div><span className="text-[10px] text-black/45">{day.label}</span></div>)}
+          </div>
+        </section>
+        <section className={`${cardCls} p-5`}>
+          <h2 className="font-display text-sm">PRODUCTOS MÁS VENDIDOS</h2>
+          <ol className="mt-3 divide-y divide-black/10">{best.map((item, index) => <li key={item.name} className="flex items-center gap-3 py-2.5"><span className="font-display text-lg text-black/30">0{index + 1}</span><span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.name}</span><span className="text-xs text-black/50">{item.qty} u.</span><span className="text-xs font-bold">{formatBs(item.amount)}</span></li>)}</ol>
+          {!best.length && <p className="py-5 text-xs text-black/45">Aún no hay ventas.</p>}
+          <div className="mt-2 border-t border-black/10 pt-3 text-xs text-black/50">Métodos: {payments.map((method) => `${PAYMENT_LABELS[method]} ${activeSales.filter((sale) => sale.payment === method).length}`).join(' · ')}</div>
+        </section>
+      </div>
+      <p className="mt-3 text-xs text-black/45">{products.length} productos · {boxes.length} cajas · {cards.length} tarjetas · {products.reduce((sum, p) => sum + p.stock, 0)} unidades disponibles</p>
 
       {/* atajos */}
       <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

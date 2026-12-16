@@ -129,7 +129,7 @@ export default function App() {
     try {
       const sale = registerSale({
         channel: 'tienda',
-        payment: 'transferencia',
+        payment: summary.payment,
         items: summary.items,
         discount: summary.discount,
         discountCode: summary.discountCode,

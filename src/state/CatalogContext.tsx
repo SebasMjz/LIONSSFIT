@@ -13,6 +13,7 @@ import {
   type Sale,
   type SaleChannel,
   type PaymentMethod,
+  type OrderStatus,
   type SurpriseBox,
 } from '../data/catalog';
 import { applyDiscount } from '../lib/discounts';
@@ -126,6 +127,15 @@ interface CatalogContextValue extends CatalogData {
     discount?: number;
     discountCode?: string;
   }) => Sale;
+  /** Ajusta una venta existente sin borrar su historial; reconcilia stock y totales. */
+  updateSale: (id: string, input: {
+    items: { productId: string; name: string; qty: number; price: number; cost: number }[];
+    payment: PaymentMethod;
+    discount: number;
+  }) => void;
+  /** Anula, conserva el movimiento y devuelve las unidades al inventario. */
+  voidSale: (id: string) => void;
+  setOrderStatus: (id: string, status: OrderStatus) => void;
   reset: () => void;
   nextProductId: () => string;
   nextBoxId: () => string;
@@ -280,6 +290,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         subtotal,
         discount,
         discountCode: codeResult?.ok ? codeResult.code.code : undefined,
+        status: 'activa',
+        orderStatus: input.channel === 'tienda' ? 'nuevo' : undefined,
         total,
         cost,
         profit: total - cost,
@@ -304,13 +316,101 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const reset = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignorar
+  const updateSale = useCallback<CatalogContextValue['updateSale']>((id, input) => {
+    const current = dataRef.current;
+    const original = current.sales.find((sale) => sale.id === id);
+    if (!original || original.status === 'anulada') throw new Error('Esta venta ya no se puede editar.');
+    if (!input.items.length) throw new Error('La venta necesita al menos un producto.');
+    const returned = new Map<string, number>();
+    original.items.forEach((item) => returned.set(item.productId, (returned.get(item.productId) ?? 0) + item.qty));
+    const outgoing = new Map<string, number>();
+    const items = input.items.map((item) => {
+      if (!Number.isInteger(item.qty) || item.qty < 1 || !Number.isFinite(item.price) || item.price < 0) {
+        throw new Error('Revisá las cantidades y precios de la venta.');
+      }
+      outgoing.set(item.productId, (outgoing.get(item.productId) ?? 0) + item.qty);
+      // El costo es el histórico de la venta; no se reemplaza por el costo de compra actual.
+      const previous = original.items.find((line) => line.productId === item.productId);
+      const product = current.products.find((entry) => entry.id === item.productId);
+      if (!previous && !product) throw new Error(`La prenda “${item.name}” ya no existe.`);
+      return { ...item, name: product?.name ?? previous?.name ?? item.name, cost: previous?.cost ?? product?.cost ?? 0 };
+    });
+    for (const [productId, qty] of outgoing) {
+      const product = current.products.find((entry) => entry.id === productId);
+      if (product && qty > product.stock + (returned.get(productId) ?? 0)) {
+        throw new Error(`No hay stock suficiente de “${product.name}”.`);
+      }
     }
-    setData(SEED);
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const amount = Number(input.discount);
+    if (!Number.isFinite(amount) || amount < 0 || amount > subtotal) throw new Error('El descuento debe estar entre cero y el subtotal.');
+    const discount = Math.round(amount * 100) / 100;
+    const cost = items.reduce((sum, item) => sum + item.cost * item.qty, 0);
+    const total = Math.round((subtotal - discount) * 100) / 100;
+    const date = new Date().toISOString();
+    const revised: Sale = {
+      ...original, items, subtotal, discount, total, cost, profit: total - cost,
+      payment: input.payment, discountCode: undefined, editedAt: date,
+      history: [...(original.history ?? []), { date, action: 'Venta ajustada: cantidades, precios o método de pago' }],
+    };
+    const next: CatalogData = {
+      ...current,
+      discountCodes: current.discountCodes.map((code) =>
+        code.code === original.discountCode ? { ...code, uses: Math.max(0, code.uses - 1) } : code,
+      ),
+      products: current.products.map((product) => ({
+        ...product,
+        stock: product.stock + (returned.get(product.id) ?? 0) - (outgoing.get(product.id) ?? 0),
+      })),
+      sales: current.sales.map((sale) => sale.id === id ? revised : sale),
+    };
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
+  const voidSale = useCallback<CatalogContextValue['voidSale']>((id) => {
+    const current = dataRef.current;
+    const original = current.sales.find((sale) => sale.id === id);
+    if (!original || original.status === 'anulada') return;
+    const returned = new Map<string, number>();
+    original.items.forEach((item) => returned.set(item.productId, (returned.get(item.productId) ?? 0) + item.qty));
+    const date = new Date().toISOString();
+    const next: CatalogData = {
+      ...current,
+      products: current.products.map((product) => ({ ...product, stock: product.stock + (returned.get(product.id) ?? 0) })),
+      discountCodes: current.discountCodes.map((code) =>
+        code.code === original.discountCode ? { ...code, uses: Math.max(0, code.uses - 1) } : code,
+      ),
+      sales: current.sales.map((sale) => sale.id === id ? {
+        ...sale, status: 'anulada', editedAt: date,
+        history: [...(sale.history ?? []), { date, action: 'Venta anulada; stock devuelto' }],
+      } : sale),
+    };
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
+  const setOrderStatus = useCallback<CatalogContextValue['setOrderStatus']>((id, status) => {
+    const current = dataRef.current;
+    const sale = current.sales.find((entry) => entry.id === id);
+    if (!sale || sale.channel !== 'tienda' || sale.status === 'anulada' || sale.orderStatus === status) return;
+    const date = new Date().toISOString();
+    const next = { ...current, sales: current.sales.map((entry) => entry.id === id ? {
+      ...entry, orderStatus: status, editedAt: date,
+      history: [...(entry.history ?? []), { date, action: `Pedido: ${status.replace('_', ' ')}` }],
+    } : entry) };
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
+  const reset = useCallback(() => {
+    // Nunca se borra el historial de ventas ni los pedidos, incluso al
+    // restablecer el catálogo de la demo.
+    setData((previous) => {
+      const next = { ...SEED, sales: previous.sales, discountCodes: previous.discountCodes };
+      dataRef.current = next;
+      return next;
+    });
   }, []);
 
   const value = useMemo<CatalogContextValue>(
@@ -331,6 +431,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       saveDiscountCode,
       removeDiscountCode,
       registerSale,
+      updateSale,
+      voidSale,
+      setOrderStatus,
       reset,
       nextProductId: () => nextId('p', data.products),
       nextBoxId: () => nextId('b', data.boxes),
@@ -352,6 +455,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       saveDiscountCode,
       removeDiscountCode,
       registerSale,
+      updateSale,
+      voidSale,
+      setOrderStatus,
       reset,
     ],
   );

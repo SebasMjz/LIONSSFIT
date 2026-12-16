@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus, ShoppingBag, Ticket, Trash2, X } from 'lucide-react';
-import { formatBs } from '../data/catalog';
+import { formatBs, type PaymentMethod } from '../data/catalog';
 import { applyDiscount } from '../lib/discounts';
 import { useCatalog } from '../state/CatalogContext';
 import type { CartItem } from '../hooks/useCart';
@@ -23,6 +23,7 @@ export interface CheckoutSummary {
   total: number;
   /** Puntos ganados: se calculan sobre el total con descuento. */
   points: number;
+  payment: PaymentMethod;
 }
 
 interface CartDrawerProps {
@@ -40,6 +41,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
   const [rawCode, setRawCode] = useState('');
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [payment, setPayment] = useState<'qr' | 'tarjeta'>('qr');
 
   // Si el precio cambió en el panel, el carrito usa siempre el precio vivo.
   const currentItems = items.map((item) => ({
@@ -98,6 +100,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
       discountCode: discount ? discount.code.code : undefined,
       total,
       points: Math.round(total),
+      payment,
     });
   };
 
@@ -238,6 +241,18 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
               <span className="font-display">TOTAL</span>
               <span className="font-display text-2xl">{formatBs(total)}</span>
             </div>
+            <fieldset className="mt-3">
+              <legend className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/50">Pago simulado</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(['qr', 'tarjeta'] as const).map((method) => (
+                  <button key={method} type="button" onClick={() => setPayment(method)} aria-pressed={payment === method}
+                    className={`h-10 border text-xs font-bold uppercase ${payment === method ? 'border-black bg-brand-volt text-black' : 'border-black/15 bg-white text-black/55'}`}>
+                    {method === 'qr' ? 'QR' : 'Tarjeta'}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-black/45">Demo: no se realiza ningún cargo real.</p>
+            </fieldset>
 
             {checkoutError && (
               <p role="alert" className="mt-3 bg-red-50 p-2.5 text-xs font-semibold text-red-500">{checkoutError}</p>

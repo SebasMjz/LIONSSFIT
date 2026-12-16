@@ -34,9 +34,10 @@ export interface Product {
 }
 
 /** Método de pago cobrado en el POS / tienda. */
-export type PaymentMethod = 'efectivo' | 'qr' | 'transferencia';
+export type PaymentMethod = 'efectivo' | 'qr' | 'transferencia' | 'tarjeta';
 /** De dónde salió la venta: punto de venta o tienda pública. */
 export type SaleChannel = 'pos' | 'tienda';
+export type OrderStatus = 'nuevo' | 'preparando' | 'en_camino' | 'entregado';
 
 export interface SaleItem {
   productId: string;
@@ -62,6 +63,11 @@ export interface Sale {
   total: number; // subtotal - discount
   cost: number; // suma de costos
   profit: number; // total - cost
+  /** Las ventas anuladas se conservan para siempre en el historial. */
+  status?: 'activa' | 'anulada';
+  orderStatus?: OrderStatus;
+  editedAt?: string;
+  history?: { date: string; action: string }[];
 }
 
 /** Código de descuento generado desde el panel (POS + tienda pública). */
@@ -200,6 +206,7 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   efectivo: 'Efectivo',
   qr: 'QR',
   transferencia: 'Transferencia',
+  tarjeta: 'Tarjeta',
 };
 
 export const CHANNEL_LABELS: Record<SaleChannel, string> = {
