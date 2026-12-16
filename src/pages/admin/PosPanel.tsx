@@ -3,7 +3,7 @@ import { Banknote, CheckCircle2, Landmark, Minus, Plus, QrCode, Search, Trash2, 
 import { PAYMENT_LABELS, formatBs, type Category, type PaymentMethod, type Product, type Sale } from '../../data/catalog';
 import { useCatalog } from '../../state/CatalogContext';
 import { applyDiscount } from '../../lib/discounts';
-import { Chip, SectionHeader, btnPrimary, cardCls, fieldCls, labelCls, useToast } from './ui';
+import { Chip, btnPrimary, cardCls, fieldCls, labelCls, useToast } from './ui';
 
 /** Categorías del buscador (los shorts quedan solo en "Todos"). */
 const CATEGORIES: { id: Category | 'todos'; label: string }[] = [
@@ -193,10 +193,13 @@ export default function PosPanel() {
 
   return (
     <div>
-      <SectionHeader
-        title="PUNTO DE VENTA"
-        subtitle="Cobrá en el mostrador: elegí las prendas, aplicá descuentos y registrá la venta."
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-black/10 pb-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="font-display text-xl leading-none sm:text-2xl">PUNTO DE VENTA</h1>
+          <span className="hidden text-xs text-black/45 sm:inline">Elegí productos y cobrá</span>
+        </div>
+        <span className="text-xs text-black/45">{products.length} productos</span>
+      </div>
 
       {done ? (
         <div className="flex justify-center py-4">
@@ -230,10 +233,10 @@ export default function PosPanel() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 lg:h-[calc(100dvh-280px)] lg:min-h-[350px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="grid gap-4 lg:h-[calc(100dvh-225px)] lg:min-h-[350px] lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_390px]">
           {/* ——— IZQUIERDA: productos ——— */}
           <section className="flex min-h-0 min-w-0 flex-col pb-20 lg:pb-0">
-            <div className={`${cardCls} p-4`}>
+            <div className={`${cardCls} shrink-0 p-3`}>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
                 <input
@@ -243,7 +246,7 @@ export default function PosPanel() {
                   className={`${fieldCls} pl-10`}
                 />
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
                 {CATEGORIES.map((item) => {
                   const active = category === item.id;
                   return (
@@ -251,7 +254,7 @@ export default function PosPanel() {
                       key={item.id}
                       type="button"
                       onClick={() => setCategory(item.id)}
-                      className={`border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
+                      className={`shrink-0 border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
                         active
                           ? 'border-black bg-black/5 text-black shadow-[inset_0_-3px_0_#B9FF52]'
                           : 'border-black/10 bg-white text-black/50 hover:border-black/40 hover:text-black'
@@ -265,25 +268,25 @@ export default function PosPanel() {
             </div>
 
             {visible.length > 0 ? (
-              <div className="mt-4 grid content-start gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-3 grid auto-rows-[230px] grid-cols-2 content-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-1 lg:overflow-y-auto lg:pr-1 xl:grid-cols-2">
                 {visible.map((product) => (
                   <button
                     key={product.id}
                     type="button"
                     aria-disabled={product.stock === 0}
                     onClick={() => addToTicket(product)}
-                    className={`flex flex-col overflow-hidden border border-black/10 bg-white text-left transition ${
+                    className={`flex min-h-0 min-w-0 flex-col overflow-hidden border border-black/10 bg-white text-left transition ${
                       product.stock === 0 ? 'cursor-not-allowed opacity-40' : 'hover:border-black/40'
                     }`}
                   >
-                    <img src={product.image} alt={product.name} loading="lazy" className="h-20 w-full object-cover" />
-                    <div className="flex flex-1 flex-col p-3">
-                      <p className="truncate text-sm font-semibold text-black" title={product.name}>
+                    <img src={product.image} alt={product.name} loading="lazy" className="h-36 w-full shrink-0 object-cover" />
+                    <div className="flex min-h-0 flex-1 flex-col p-2">
+                      <p className="line-clamp-2 text-sm font-semibold leading-tight text-black" title={product.name}>
                         {product.name}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-black/45">{product.brand}</p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-black">{formatBs(product.price)}</span>
+                      <div className="mt-auto flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-bold text-black">{formatBs(product.price)}</span>
                         <Chip className={stockChip(product.stock)}>{stockLabel(product.stock)}</Chip>
                       </div>
                     </div>

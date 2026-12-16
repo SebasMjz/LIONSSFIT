@@ -135,6 +135,16 @@ try {
   await waitText(store.sale.id.toUpperCase());
   await click('Preparando');
   test(await page.evaluate((id) => JSON.parse(localStorage.getItem('leozma:catalog:v1')).sales.find((sale) => sale.id === id)?.orderStatus === 'preparando', store.sale.id), 'pedido web avanza en Kanban');
+  await click(`Ver detalle de ${store.sale.id}`, 'button[aria-label]');
+  await waitText(`PEDIDO ${store.sale.id.toUpperCase()}`);
+  await click('Cerrar detalle');
+  await click('En camino');
+  await click('Entregado');
+  await click('Archivar');
+  test(await page.evaluate((id) => Boolean(JSON.parse(localStorage.getItem('leozma:catalog:v1')).sales.find((sale) => sale.id === id)?.archivedAt), store.sale.id), 'pedido entregado se archiva sin borrar la venta');
+  await page.evaluate(() => document.querySelector('details summary')?.click());
+  await click(`Recuperar ${store.sale.id}`, 'button[aria-label]');
+  test(await page.evaluate((id) => !JSON.parse(localStorage.getItem('leozma:catalog:v1')).sales.find((sale) => sale.id === id)?.archivedAt, store.sale.id), 'pedido archivado se puede recuperar');
   await click('Ventas', 'nav button');
   await click(`Editar ${store.sale.id}`, 'button[aria-label]');
   const qtyInput = await page.$('input[type=number]');

@@ -16,7 +16,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import logoUrl from '../../img/logo.png';
+import adminLogoUrl from '../../img/logonegativo.png';
 import type { AdminSession } from '../../state/auth';
 import { useCatalog } from '../../state/CatalogContext';
 import { btnGhost, btnIcon, Confirm } from './ui';
@@ -156,13 +156,13 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       >
         {collapsed ? (
           <div className="flex flex-col items-center gap-3 border-b border-black/10 px-3 py-5">
-            <img src={logoUrl} alt="LEOZMA" className="h-7 w-auto brightness-0" />
+            <img src={adminLogoUrl} alt="LEOZMA" className="h-9 w-9 object-cover" />
             {toggleBtn}
           </div>
         ) : (
           <div className="flex items-start justify-between gap-2 border-b border-black/10 px-5 py-6">
             <div className="min-w-0">
-              <img src={logoUrl} alt="LEOZMA" className="h-9 w-auto brightness-0" />
+              <img src={adminLogoUrl} alt="LEOZMA" className="h-12 w-12 object-cover" />
               <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.24em] text-black/40">Panel de control</p>
             </div>
             {toggleBtn}
@@ -203,7 +203,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       <header className="sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="LEOZMA" className="h-8 w-auto brightness-0" />
+            <img src={adminLogoUrl} alt="LEOZMA" className="h-9 w-9 object-cover" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-black/50">Panel</span>
           </div>
           <button onClick={() => setMenuOpen((value) => !value)} aria-label="Menú" className={btnIcon}>

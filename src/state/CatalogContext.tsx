@@ -136,6 +136,8 @@ interface CatalogContextValue extends CatalogData {
   /** Anula, conserva el movimiento y devuelve las unidades al inventario. */
   voidSale: (id: string) => void;
   setOrderStatus: (id: string, status: OrderStatus) => void;
+  archiveOrder: (id: string) => void;
+  unarchiveOrder: (id: string) => void;
   reset: () => void;
   nextProductId: () => string;
   nextBoxId: () => string;
@@ -403,6 +405,32 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     setData(next);
   }, []);
 
+  const archiveOrder = useCallback<CatalogContextValue['archiveOrder']>((id) => {
+    const current = dataRef.current;
+    const sale = current.sales.find((entry) => entry.id === id);
+    if (!sale || sale.channel !== 'tienda' || sale.status === 'anulada' || sale.orderStatus !== 'entregado' || sale.archivedAt) return;
+    const date = new Date().toISOString();
+    const next = { ...current, sales: current.sales.map((entry) => entry.id === id ? {
+      ...entry, archivedAt: date,
+      history: [...(entry.history ?? []), { date, action: 'Pedido archivado' }],
+    } : entry) };
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
+  const unarchiveOrder = useCallback<CatalogContextValue['unarchiveOrder']>((id) => {
+    const current = dataRef.current;
+    const sale = current.sales.find((entry) => entry.id === id);
+    if (!sale?.archivedAt || sale.status === 'anulada') return;
+    const date = new Date().toISOString();
+    const next = { ...current, sales: current.sales.map((entry) => {
+      if (entry.id !== id) return entry;
+      return { ...entry, archivedAt: undefined, history: [...(entry.history ?? []), { date, action: 'Pedido recuperado del archivo' }] };
+    }) };
+    dataRef.current = next;
+    setData(next);
+  }, []);
+
   const reset = useCallback(() => {
     // Nunca se borra el historial de ventas ni los pedidos, incluso al
     // restablecer el catálogo de la demo.
@@ -434,6 +462,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       updateSale,
       voidSale,
       setOrderStatus,
+      archiveOrder,
+      unarchiveOrder,
       reset,
       nextProductId: () => nextId('p', data.products),
       nextBoxId: () => nextId('b', data.boxes),
@@ -458,6 +488,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       updateSale,
       voidSale,
       setOrderStatus,
+      archiveOrder,
+      unarchiveOrder,
       reset,
     ],
   );

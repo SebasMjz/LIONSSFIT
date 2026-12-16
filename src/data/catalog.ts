@@ -66,6 +66,7 @@ export interface Sale {
   /** Las ventas anuladas se conservan para siempre en el historial. */
   status?: 'activa' | 'anulada';
   orderStatus?: OrderStatus;
+  archivedAt?: string;
   editedAt?: string;
   history?: { date: string; action: string }[];
 }

@@ -12,9 +12,9 @@ try {
   await page.waitForFunction(() => location.pathname === '/panel');
   await page.evaluate(() => [...document.querySelectorAll('nav button')].find((button) => button.textContent.includes('Punto de venta'))?.click());
   await page.waitForFunction(() => document.body.innerText.includes('PUNTO DE VENTA'));
-  const logoFilter = await page.$eval('aside img[alt="LEOZMA"]', (img) => getComputedStyle(img).filter);
-  if (logoFilter !== 'brightness(0)') throw new Error(`Logo invisible sobre fondo blanco: ${logoFilter}`);
-  console.log('✓ Logo oscuro visible sobre el panel blanco');
+  const logo = await page.$eval('aside img[alt="LEOZMA"]', (img) => ({ src: img.src, loaded: img.complete && img.naturalWidth > 0 }));
+  if (!logo.loaded || !logo.src.includes('logonegativo')) throw new Error(`Logo del panel incorrecto: ${JSON.stringify(logo)}`);
+  console.log('✓ Logo negativo cargado en el panel blanco');
   const inspect = () => page.evaluate(() => {
     const charge = [...document.querySelectorAll('button')].find((button) => button.textContent.trim().toLowerCase() === 'cobrar');
     const bar = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Ver ticket · Cobrar'));
@@ -23,6 +23,12 @@ try {
   });
   const desktop = await inspect();
   if (!desktop.chargeVisible || desktop.pageOverflowX || desktop.pageOverflowY) throw new Error(`POS desktop: ${JSON.stringify(desktop)}`);
+  const cardDesktop = await page.evaluate(() => {
+    const image = document.querySelector('img[alt="Hoodie Apex Oversized"]');
+    const card = image?.closest('button');
+    return { card: card?.getBoundingClientRect().height, image: image?.getBoundingClientRect().height };
+  });
+  if (!cardDesktop.card || cardDesktop.card < 198 || cardDesktop.image < 120) throw new Error(`Productos aplastados: ${JSON.stringify(cardDesktop)}`);
   console.log('✓ Desktop: cobrar visible, sin scroll horizontal');
 
   const mobilePage = await browser.newPage();
@@ -36,9 +42,10 @@ try {
   await mobilePage.waitForFunction(() => document.body.innerText.includes('PUNTO DE VENTA'));
   const mobile = await mobilePage.evaluate(() => {
     const bar = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Ver ticket · Cobrar'));
-    return { barVisible: Boolean(bar && bar.getBoundingClientRect().width), pageOverflowX: document.documentElement.scrollWidth > innerWidth };
+    const image = document.querySelector('img[alt="Hoodie Apex Oversized"]');
+    return { barVisible: Boolean(bar && bar.getBoundingClientRect().width), pageOverflowX: document.documentElement.scrollWidth > innerWidth, imageHeight: image?.getBoundingClientRect().height };
   });
-  if (!mobile.barVisible || mobile.pageOverflowX) throw new Error(`POS móvil: ${JSON.stringify(mobile)}`);
+  if (!mobile.barVisible || mobile.pageOverflowX || (mobile.imageHeight ?? 0) < 120) throw new Error(`POS móvil: ${JSON.stringify(mobile)}`);
   await mobilePage.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Ver ticket · Cobrar'))?.click());
   const ticket = await mobilePage.evaluate(() => {
     const charge = [...document.querySelectorAll('button')].find((button) => button.textContent.trim().toLowerCase() === 'cobrar');

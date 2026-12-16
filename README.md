@@ -50,7 +50,8 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
   - **Punto de venta**: elegir productos, ajustar precio, aplicar descuento
     (código o manual), elegir método de pago (efectivo con cálculo de cambio,
     QR o transferencia) y cobrar. El ticket se abre como hoja en móvil; el
-    botón de cobro queda fijo y en escritorio entra en la vista.
+    botón de cobro queda fijo y en escritorio entra en la vista. El catálogo
+    tiene scroll propio, sin aplastar las tarjetas.
   - **Productos**: búsqueda, filtros, paginación, formulario de página
     completa (sin modal), precio de compra, stock y **subida de imágenes**
     (se comprimen en el navegador; sin URLs).
@@ -60,8 +61,12 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
     puede ajustar (prendas, cantidades, precios, descuento y método de pago) o
     anular (devuelve stock y sale de las estadísticas), **nunca borrar**.
   - **Pedidos**: tablero Kanban de las compras web, con etapas Nuevo →
-    Preparando → En camino → Entregado. En la tienda el cliente elige QR o
-    tarjeta simulados; la confirmación crea un pedido y una venta.
+    Preparando → En camino → Entregado. Cada columna tiene scroll, botón para
+    ver el detalle y los entregados se pueden archivar manualmente (o recuperar
+    desde Archivados); archivar no borra la venta. En la tienda el cliente
+    elige QR o tarjeta simulados; la confirmación crea un pedido y una venta.
+  - **Drops**: buscador en la lista y selector con búsqueda al filtrar/editar
+    productos para cuando haya muchas colecciones.
   - **Drops / Cajas sorpresa / Tarjetas de puntos**: como antes.
 - Todo se guarda en `localStorage` (`leozma:catalog:v1`) y se refleja en la
   tienda pública al instante. **Restablecer** recupera el catálogo inicial;

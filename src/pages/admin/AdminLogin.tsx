@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
-import logoUrl from '../../img/logo.png';
+import adminLogoUrl from '../../img/logonegativo.png';
 import { DEMO_CREDENTIALS } from '../../state/auth';
 import { btnPrimary, fieldCls, labelCls } from './ui';
 
@@ -59,7 +59,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
         <div className="absolute -left-16 bottom-10 h-56 w-56 rounded-full border-[22px] border-brand-electric/30" />
 
         <div className="relative">
-          <img src={logoUrl} alt="LEOZMA" className="h-14 w-auto brightness-0" />
+          <img src={adminLogoUrl} alt="LEOZMA" className="h-16 w-16 object-cover" />
         </div>
 
         <div className="relative">
@@ -85,7 +85,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
       {/* formulario */}
       <div className="flex items-center justify-center bg-white px-6 py-14">
         <div className={`w-full max-w-sm ${shake ? 'lz-shake' : ''}`}>
-          <img src={logoUrl} alt="LEOZMA" className="h-12 w-auto brightness-0 lg:hidden" />
+          <img src={adminLogoUrl} alt="LEOZMA" className="h-12 w-12 object-cover lg:hidden" />
 
           <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-black/40">Acceso restringido</p>
           <h2 className="mt-3 font-display text-4xl leading-none tracking-[-0.04em] text-black">ENTRAR AL PANEL</h2>

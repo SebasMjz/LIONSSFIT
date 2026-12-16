@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { formatBs } from '../../data/catalog';
 import { dropStyle } from '../../data/theme';
 import { useCatalog, type DropStatus } from '../../state/CatalogContext';
@@ -27,6 +27,8 @@ export default function DropsPanel() {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const filteredDrops = drops.filter((name) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   const openNew = () => {
     setDraft({ name: '', status: 'proximo', date: '' });
@@ -88,10 +90,14 @@ export default function DropsPanel() {
           <Plus className="h-4 w-4" /> Nuevo drop
         </button>
       </SectionHeader>
+      <div className="relative mb-4 max-w-md">
+        <Search className="absolute left-3 top-3.5 h-4 w-4 text-black/35" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar drop por nombre…" aria-label="Buscar drop por nombre" className={`${fieldCls} pl-10`} />
+      </div>
 
-      {drops.length > 0 ? (
+      {filteredDrops.length > 0 ? (
         <div className="divide-y divide-black/5 border border-black/10 bg-white">
-          {drops.map((name) => {
+          {filteredDrops.map((name) => {
             const meta = dropMeta[name];
             const status = meta?.status ?? 'activo';
             const statusInfo = STATUSES.find((item) => item.id === status) ?? STATUSES[0];
@@ -145,7 +151,7 @@ export default function DropsPanel() {
         </div>
       ) : (
         <div className="border border-dashed border-black/15 px-6 py-14 text-center">
-          <p className="font-display text-xl text-black">NO HAY DROPS</p>
+          <p className="font-display text-xl text-black">{drops.length ? 'SIN RESULTADOS' : 'NO HAY DROPS'}</p>
           <p className="mx-auto mt-3 max-w-sm text-sm text-black/45">Creá el primer drop para poder agrupar prendas.</p>
           <button onClick={openNew} className={`${btnPrimary} mt-6`}>
             <Plus className="h-4 w-4" /> Nuevo drop

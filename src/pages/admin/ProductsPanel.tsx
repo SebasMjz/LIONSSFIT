@@ -6,6 +6,7 @@ import type { GarmentId } from '../../data/garments';
 import { MAX_IMAGES, fileToDataUrl } from '../../lib/images';
 import { useCatalog } from '../../state/CatalogContext';
 import { Confirm, Field, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
+import DropPicker from './DropPicker';
 
 const GENDERS: { id: Gender; label: string }[] = [
   { id: 'hombre', label: 'Hombre' },
@@ -260,12 +261,7 @@ export default function ProductsPanel() {
             className={`${fieldCls} pl-10`}
           />
         </div>
-        <select value={dropFilter} onChange={(event) => setDropFilter(event.target.value)} className={`${fieldCls} lg:w-56`}>
-          <option value="todos">Todos los drops</option>
-          {drops.map((drop) => (
-            <option key={drop} value={drop}>{drop}</option>
-          ))}
-        </select>
+        <div className="lg:w-56"><DropPicker drops={drops} value={dropFilter} onChange={setDropFilter} allLabel="Todos los drops" /></div>
         <select value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)} className={`${fieldCls} lg:w-52`}>
           <option value="todas">Todas las marcas</option>
           {BRAND_NAMES.map((brand) => (
@@ -442,28 +438,18 @@ export default function ProductsPanel() {
               </Field>
 
               <Field label="Drop">
-                <select value={draft.drop} onChange={(event) => set('drop', event.target.value)} className={fieldCls}>
-                  {drops.map((drop) => (
-                    <option key={drop} value={drop}>{drop}</option>
-                  ))}
-                </select>
+                <DropPicker drops={drops} value={draft.drop} onChange={(value) => set('drop', value)} />
               </Field>
 
-              <Field label="Para quién">
-                <select value={draft.gender} onChange={(event) => set('gender', event.target.value as Gender)} className={fieldCls}>
-                  {GENDERS.map((item) => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </select>
-              </Field>
+              <div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">Para quién</p><div className="flex gap-2">{GENDERS.map((item) =>
+                <button type="button" key={item.id} onClick={() => set('gender', item.id)} aria-pressed={draft.gender === item.id}
+                  className={`h-11 flex-1 border text-xs font-semibold ${draft.gender === item.id ? 'border-black bg-brand-volt' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
+              )}</div></div>
 
-              <Field label="Categoría">
-                <select value={draft.category} onChange={(event) => set('category', event.target.value as Category)} className={fieldCls}>
-                  {CATEGORIES.map((item) => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </select>
-              </Field>
+              <div className="sm:col-span-2"><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">Categoría</p><div className="flex flex-wrap gap-2">{CATEGORIES.map((item) =>
+                <button type="button" key={item.id} onClick={() => set('category', item.id)} aria-pressed={draft.category === item.id}
+                  className={`h-9 border px-3 text-xs font-semibold ${draft.category === item.id ? 'border-black bg-brand-volt' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
+              )}</div></div>
 
               <Field label="Etiqueta">
                 <select value={draft.tag ?? ''} onChange={(event) => set('tag', event.target.value || undefined)} className={fieldCls}>
