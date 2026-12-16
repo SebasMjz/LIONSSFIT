@@ -78,7 +78,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
         </div>
 
         <p className="relative text-xs text-black/40">
-          Demo para cliente · los cambios se guardan en este navegador
+          Demo para cliente
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
           </form>
 
           <div className="mt-8 border border-dashed border-black/20 bg-[#F4F5F7] p-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/50">Demo sin backend</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/50">Demo</p>
             <p className="mt-2 text-xs leading-relaxed text-black/55">
               No hay autenticación real: cualquier correo y contraseña funcionan. Sugeridos:{' '}
               <span className="text-black">{DEMO_CREDENTIALS.email}</span> /{' '}

@@ -54,7 +54,8 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
   const stockOf = (id: string) => products.find((product) => product.id === id)?.stock ?? 0;
 
   // el código se recalcula contra el subtotal vivo (si dejó de servir, el descuento se cae)
-  const discountResult = appliedCode ? applyDiscount(discountCodes, appliedCode, subtotal) : null;
+  const hasOffers = currentItems.some((item) => Boolean(products.find((product) => product.id === item.id)?.offer));
+  const discountResult = appliedCode ? applyDiscount(discountCodes, appliedCode, subtotal, hasOffers) : null;
   const discount = discountResult && discountResult.ok ? discountResult : null;
   const discountAmount = discount ? discount.amount : 0;
   const total = Math.max(0, subtotal - discountAmount);
@@ -73,7 +74,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
   if (!open) return null;
 
   const applyCode = () => {
-    const result = applyDiscount(discountCodes, rawCode, subtotal);
+    const result = applyDiscount(discountCodes, rawCode, subtotal, hasOffers);
     if (!result.ok) {
       setError(result.error);
       return;

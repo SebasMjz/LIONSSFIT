@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Layers, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, Layers, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { formatBs } from '../../data/catalog';
 import { dropStyle } from '../../data/theme';
 import { useCatalog, type DropStatus } from '../../state/CatalogContext';
@@ -85,7 +85,7 @@ export default function DropsPanel() {
 
   return (
     <div>
-      <SectionHeader title="DROPS" subtitle="Las colecciones que agrupan las prendas. Renombrar un drop mueve sus prendas con él.">
+      <SectionHeader title="DROPS">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nuevo drop
         </button>
@@ -106,7 +106,7 @@ export default function DropsPanel() {
             const style = dropStyle(name);
 
             return (
-              <div key={name} className="flex flex-col gap-4 p-4 transition hover:bg-black/[0.03] sm:flex-row sm:items-center">
+              <div key={name} className="relative flex items-start gap-3 p-4 transition hover:bg-black/[0.03] sm:items-center">
                 <span className="h-9 w-9 shrink-0" style={{ backgroundColor: style.color }} aria-hidden="true" />
 
                 <div className="min-w-0 flex-1">
@@ -133,7 +133,7 @@ export default function DropsPanel() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="hidden items-center gap-2 sm:flex">
                   <button onClick={() => openEdit(name)} aria-label={`Editar ${name}`} className={btnIcon}>
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -145,6 +145,13 @@ export default function DropsPanel() {
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
+                <details className="shrink-0 sm:hidden">
+                  <summary aria-label={`Opciones de ${name}`} className={`${btnIcon} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}><MoreHorizontal className="h-5 w-5" /></summary>
+                  <div className="absolute right-4 z-20 mt-1 flex min-w-36 flex-col border border-black/10 bg-white p-1 shadow-lg">
+                    <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); openEdit(name); }} className="flex items-center gap-2 px-3 py-2 text-left text-sm"><Pencil className="h-4 w-4" /> Editar</button>
+                    <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setToDelete(name); }} className="flex items-center gap-2 px-3 py-2 text-left text-sm text-red-600"><Trash2 className="h-4 w-4" /> Eliminar</button>
+                  </div>
+                </details>
               </div>
             );
           })}
@@ -162,7 +169,6 @@ export default function DropsPanel() {
       <Modal
         open={draft !== null}
         title={editing === '' ? 'NUEVO DROP' : 'EDITAR DROP'}
-        subtitle="El nombre es el que aparece en los filtros de la tienda."
         onClose={close}
         width="max-w-lg"
         footer={

@@ -86,7 +86,7 @@ export default function CardsPanel() {
 
   return (
     <div>
-      <SectionHeader title="TARJETAS" subtitle="Planes de puntos que compra el cliente: monto, puntos, bonus y beneficios.">
+      <SectionHeader title="TARJETAS">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nueva tarjeta
         </button>
@@ -166,7 +166,6 @@ export default function CardsPanel() {
       <Modal
         open={draft !== null}
         title={isNew ? 'NUEVA TARJETA' : 'EDITAR TARJETA'}
-        subtitle="Los puntos se acreditan al comprar la tarjeta en la tienda."
         onClose={close}
         footer={
           <>

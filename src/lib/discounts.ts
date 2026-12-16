@@ -26,13 +26,14 @@ export type DiscountResult = DiscountOk | DiscountFail;
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Valida un código contra la lista y calcula el descuento para un subtotal. */
-export function applyDiscount(codes: DiscountCode[], rawCode: string, subtotal: number): DiscountResult {
+export function applyDiscount(codes: DiscountCode[], rawCode: string, subtotal: number, hasOffers = false): DiscountResult {
   const wanted = rawCode.trim().toUpperCase();
   if (!wanted) return { ok: false, error: 'Escribí un código de descuento.' };
 
   const found = codes.find((item) => item.code.toUpperCase() === wanted);
   if (!found) return { ok: false, error: 'Ese código no existe.' };
   if (!found.active) return { ok: false, error: 'Ese código está desactivado.' };
+  if (hasOffers && !found.allowOffers) return { ok: false, error: 'Este código no se combina con productos en oferta.' };
   if (found.expires && today() > found.expires) return { ok: false, error: 'Ese código venció.' };
   if (typeof found.maxUses === 'number' && found.uses >= found.maxUses) {
     return { ok: false, error: 'Ese código ya se agotó.' };

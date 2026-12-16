@@ -79,7 +79,7 @@ export default function BrandsSection() {
           {/* tile final: ¿no ves tu marca? */}
           <Reveal delay={BRAND_NAMES.length * 70}>
             <a
-              href="https://wa.me/59170000000"
+              href="https://wa.me/59176355469"
               target="_blank"
               rel="noreferrer"
               className="group flex h-full min-h-[210px] flex-col justify-between bg-black p-5 text-white sm:p-6"

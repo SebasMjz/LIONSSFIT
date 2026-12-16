@@ -98,7 +98,7 @@ export default function BoxesPanel() {
 
   return (
     <div>
-      <SectionHeader title="CAJAS SORPRESA" subtitle="Los packs misteriosos de la tienda: cuánto cuestan, cuánto valen y qué incluyen.">
+      <SectionHeader title="CAJAS SORPRESA">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nueva caja
         </button>
@@ -177,7 +177,6 @@ export default function BoxesPanel() {
       <Modal
         open={draft !== null}
         title={isNew ? 'NUEVA CAJA SORPRESA' : 'EDITAR CAJA'}
-        subtitle="El valor declarado se muestra tachado junto al precio."
         onClose={close}
         footer={
           <>

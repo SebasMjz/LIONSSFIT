@@ -3,7 +3,7 @@ import { Banknote, CheckCircle2, Landmark, Minus, Plus, QrCode, Search, Trash2, 
 import { PAYMENT_LABELS, formatBs, type Category, type PaymentMethod, type Product, type Sale } from '../../data/catalog';
 import { useCatalog } from '../../state/CatalogContext';
 import { applyDiscount } from '../../lib/discounts';
-import { Chip, btnPrimary, cardCls, fieldCls, labelCls, useToast } from './ui';
+import { Chip, Confirm, btnGhost, btnPrimary, cardCls, fieldCls, labelCls, useToast } from './ui';
 
 /** Categorías del buscador (los shorts quedan solo en "Todos"). */
 const CATEGORIES: { id: Category | 'todos'; label: string }[] = [
@@ -41,7 +41,7 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** Punto de venta: elegir prendas, armar el ticket y cobrar. */
-export default function PosPanel() {
+export default function PosPanel({ onBack }: { onBack: () => void }) {
   const { products, discountCodes, registerSale } = useCatalog();
   const { notify, node } = useToast();
 
@@ -56,6 +56,7 @@ export default function PosPanel() {
   const [recibido, setRecibido] = useState('');
   const [done, setDone] = useState<Sale | null>(null);
   const [mobileTicket, setMobileTicket] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
 
@@ -67,9 +68,10 @@ export default function PosPanel() {
   });
 
   const subtotal = ticket.reduce((sum, line) => sum + line.price * line.qty, 0);
+  const hasOffers = ticket.some((line) => Boolean(productMap.get(line.productId)?.offer));
 
   // El código manda; si no hay, se usa el descuento manual. Nunca supera el subtotal.
-  const currentCode = applied ? applyDiscount(discountCodes, applied, subtotal) : null;
+  const currentCode = applied ? applyDiscount(discountCodes, applied, subtotal, hasOffers) : null;
   const validCode = currentCode?.ok ? currentCode : null;
   const codeAmount = validCode?.amount ?? 0;
 
@@ -127,7 +129,7 @@ export default function PosPanel() {
   const removeLine = (productId: string) => setTicket((prev) => prev.filter((line) => line.productId !== productId));
 
   const applyCode = () => {
-    const result = applyDiscount(discountCodes, codeInput, subtotal);
+    const result = applyDiscount(discountCodes, codeInput, subtotal, hasOffers);
     if (!result.ok) {
       setCodeError(result.error);
       return;
@@ -198,7 +200,13 @@ export default function PosPanel() {
           <h1 className="font-display text-xl leading-none sm:text-2xl">PUNTO DE VENTA</h1>
           <span className="hidden text-xs text-black/45 sm:inline">Elegí productos y cobrá</span>
         </div>
-        <span className="text-xs text-black/45">{products.length} productos</span>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-xs text-black/45 sm:inline">{products.length} productos</span>
+          <button type="button" onClick={() => {
+            if (ticket.length && !done) setDiscardOpen(true);
+            else onBack();
+          }} className={btnGhost}>Volver a ventas</button>
+        </div>
       </div>
 
       {done ? (
@@ -279,14 +287,17 @@ export default function PosPanel() {
                       product.stock === 0 ? 'cursor-not-allowed opacity-40' : 'hover:border-black/40'
                     }`}
                   >
-                    <img src={product.image} alt={product.name} loading="lazy" className="h-36 w-full shrink-0 object-cover" />
+                    <div className="relative h-36 w-full shrink-0">
+                      <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
+                      {product.offer && <span className="absolute left-2 top-2 bg-brand-volt px-2 py-1 text-[10px] font-bold text-black">{product.tag}</span>}
+                    </div>
                     <div className="flex min-h-0 flex-1 flex-col p-2">
                       <p className="line-clamp-2 text-sm font-semibold leading-tight text-black" title={product.name}>
                         {product.name}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-black/45">{product.brand}</p>
                       <div className="mt-auto flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-bold text-black">{formatBs(product.price)}</span>
+                        <span className="truncate text-xs font-bold text-black">{formatBs(product.price)} {product.offer && <span className="text-[10px] font-normal text-black/40 line-through">{formatBs(product.oldPrice ?? 0)}</span>}</span>
                         <Chip className={stockChip(product.stock)}>{stockLabel(product.stock)}</Chip>
                       </div>
                     </div>
@@ -529,6 +540,8 @@ export default function PosPanel() {
           </div>
         </div>
       )}
+      <Confirm open={discardOpen} title="Salir de la nueva venta" message="El ticket sin cobrar se perderá. El historial de ventas no se modifica." confirmLabel="Salir sin cobrar"
+        onConfirm={() => { setDiscardOpen(false); onBack(); }} onCancel={() => setDiscardOpen(false)} />
 
       {node}
     </div>

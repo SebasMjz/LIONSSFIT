@@ -31,6 +31,9 @@ export interface Product {
   /** Si existe, el modal ofrece "Ver en 3D". */
   model3d?: GarmentId;
   tag?: string;
+  offer?: { type: 'percent' | 'fixed'; value: number };
+  /** Precio sin la oferta; solo en la vista del catálogo. */
+  basePrice?: number;
 }
 
 /** Método de pago cobrado en el POS / tienda. */
@@ -47,6 +50,7 @@ export interface SaleItem {
   price: number;
   /** Costo unitario al momento de vender. */
   cost: number;
+  allocations?: { lotId: string; qty: number; cost: number }[];
 }
 
 /** Movimiento de venta: lo que alimenta ingresos, ganancias y estadísticas. */
@@ -69,6 +73,7 @@ export interface Sale {
   archivedAt?: string;
   editedAt?: string;
   history?: { date: string; action: string }[];
+  consignmentId?: string;
 }
 
 /** Código de descuento generado desde el panel (POS + tienda pública). */
@@ -83,6 +88,57 @@ export interface DiscountCode {
   /** Fecha de vencimiento YYYY-MM-DD (sin límite si no se define). */
   expires?: string;
   active: boolean;
+  allowOffers?: boolean;
+}
+
+export interface StockLot {
+  id: string;
+  productId: string;
+  remaining: number;
+  cost: number;
+  date: string;
+}
+
+export interface StockMovement {
+  id: string;
+  date: string;
+  productId: string;
+  type: 'entrada' | 'salida' | 'muestra';
+  qty: number;
+  note: string;
+  cost?: number;
+  salePrice?: number;
+  allocations?: SaleItem['allocations'];
+  /** Un solo registro puede agrupar varias prendas. Los movimientos viejos no tienen lines. */
+  lines?: StockMovementLine[];
+}
+
+export interface StockMovementLine {
+  productId: string;
+  qty: number;
+  cost?: number;
+  salePrice?: number;
+  allocations?: SaleItem['allocations'];
+}
+
+export interface ConsignmentLine {
+  productId: string;
+  name: string;
+  qty: number;
+  price: number;
+  allocations: NonNullable<SaleItem['allocations']>;
+  sold: number;
+  returned: number;
+}
+
+export interface Consignment {
+  id: string;
+  date: string;
+  customer: string;
+  note: string;
+  lines: ConsignmentLine[];
+  payments: { id: string; date: string; amount: number; note: string }[];
+  history: { date: string; action: string }[];
 }
 
 export interface SurpriseBox {

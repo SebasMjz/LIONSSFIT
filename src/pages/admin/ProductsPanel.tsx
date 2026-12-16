@@ -91,7 +91,7 @@ function pageNumbers(current: number, total: number): (number | '…')[] {
 
 /** Alta y edición de prendas del catálogo (los cambios se ven en la tienda). */
 export default function ProductsPanel() {
-  const { products, drops, saveProduct, removeProduct, nextProductId } = useCatalog();
+  const { products, drops, consignments, saveProduct, removeProduct, nextProductId } = useCatalog();
   const { notify, node } = useToast();
 
   const [query, setQuery] = useState('');
@@ -142,7 +142,7 @@ export default function ProductsPanel() {
 
   const openEdit = (product: Product) => {
     uploadVersion.current += 1;
-    setDraft({ ...product });
+    setDraft({ ...product, price: product.basePrice ?? product.price, oldPrice: product.offer ? undefined : product.oldPrice, tag: product.offer ? undefined : product.tag });
     setGallery(product.images.length ? product.images : [product.image]);
     setIsNew(false);
     setFormError('');
@@ -218,7 +218,7 @@ export default function ProductsPanel() {
     const images = gallery.map((url) => url.trim()).filter(Boolean);
     if (images.length === 0) return setFormError('Subí al menos una foto de la prenda.');
 
-    saveProduct({
+    try { saveProduct({
       ...draft,
       id: isNew ? nextProductId() : draft.id,
       name,
@@ -231,7 +231,7 @@ export default function ProductsPanel() {
       images,
       tag: draft.tag || undefined,
       model3d: (draft.model3d as GarmentId | undefined) || undefined,
-    });
+    }); } catch (cause) { return setFormError(cause instanceof Error ? cause.message : 'No se pudo guardar el producto.'); }
 
     notify(isNew ? `“${name}” agregada al catálogo` : `“${name}” actualizada`);
     close();
@@ -244,7 +244,7 @@ export default function ProductsPanel() {
   return (
     <div>
       <div className={draft ? 'hidden' : ''}>
-      <SectionHeader title="PRODUCTOS" subtitle="Prendas visibles en la tienda: precio, costo, stock, fotos y etiquetas.">
+      <SectionHeader title="PRODUCTOS">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nuevo producto
         </button>
@@ -352,7 +352,10 @@ export default function ProductsPanel() {
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
-                          onClick={() => setToDelete(product)}
+                          onClick={() => {
+                            if (consignments.some((entry) => entry.lines.some((line) => line.productId === product.id && line.qty > line.sold + line.returned))) notify('No se puede quitar una prenda con unidades pendientes en consignación.');
+                            else setToDelete(product);
+                          }}
                           aria-label={`Eliminar ${product.name}`}
                           className={`${btnIcon} hover:border-red-300 hover:text-red-500`}
                         >
@@ -418,7 +421,7 @@ export default function ProductsPanel() {
           <button type="button" onClick={close} className="mb-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-black/55 hover:text-black">
             <ArrowLeft className="h-4 w-4" /> Volver a productos
           </button>
-          <SectionHeader title={isNew ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO'} subtitle={isNew ? 'Completá los datos y publicá la prenda.' : `Editando ${draft.id}`} />
+          <SectionHeader title={isNew ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO'} />
           <div className="border border-black/10 bg-white p-5 pb-24 sm:p-8 sm:pb-24">
             {/* 1. información */}
             <BlockTitle>Información</BlockTitle>

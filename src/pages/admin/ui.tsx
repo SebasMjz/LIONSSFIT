@@ -62,14 +62,13 @@ export function useToast() {
 interface ModalProps {
   open: boolean;
   title: string;
-  subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   width?: string;
 }
 
-export function Modal({ open, title, subtitle, onClose, children, footer, width = 'max-w-2xl' }: ModalProps) {
+export function Modal({ open, title, onClose, children, footer, width = 'max-w-2xl' }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -87,20 +86,19 @@ export function Modal({ open, title, subtitle, onClose, children, footer, width 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4">
       <button aria-label="Cerrar" onClick={onClose} className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
-      <div className={`relative w-full ${width} animate-popIn border border-black/10 bg-white shadow-2xl sm:my-8`}>
-        <div className="flex items-start justify-between gap-4 border-b border-black/10 px-6 py-5">
+      <div role="dialog" aria-modal="true" aria-label={title} className={`relative flex max-h-[calc(100dvh-1.5rem)] w-full flex-col ${width} animate-popIn border border-black/10 bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)]`}>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-black/10 px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <h3 className="font-display text-lg leading-none text-black">{title}</h3>
-            {subtitle && <p className="mt-2 text-xs text-black/50">{subtitle}</p>}
           </div>
           <button onClick={onClose} aria-label="Cerrar" className={btnIcon}>
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[64vh] overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-black/10 px-6 py-4">{footer}</div>}
+        <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">{footer}</div>}
       </div>
     </div>
   );
@@ -140,12 +138,11 @@ export function Confirm({ open, title, message, confirmLabel = 'Eliminar', onCon
 }
 
 /** Cabecera estándar de cada sección del panel. */
-export function SectionHeader({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+export function SectionHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-7 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 className="font-display text-3xl leading-none tracking-[-0.03em] text-black sm:text-4xl">{title}</h1>
-        <p className="mt-3 max-w-xl text-sm text-black/50">{subtitle}</p>
       </div>
       {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
     </div>

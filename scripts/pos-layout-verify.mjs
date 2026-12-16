@@ -10,7 +10,8 @@ try {
   await page.type('input[type=password]', 'demo');
   await page.click('button[type=submit]');
   await page.waitForFunction(() => location.pathname === '/panel');
-  await page.evaluate(() => [...document.querySelectorAll('nav button')].find((button) => button.textContent.includes('Punto de venta'))?.click());
+  await page.evaluate(() => [...document.querySelectorAll('nav button')].find((button) => button.textContent.includes('Ventas'))?.click());
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Nueva venta'))?.click());
   await page.waitForFunction(() => document.body.innerText.includes('PUNTO DE VENTA'));
   const logo = await page.$eval('aside img[alt="LEOZMA"]', (img) => ({ src: img.src, loaded: img.complete && img.naturalWidth > 0 }));
   if (!logo.loaded || !logo.src.includes('logonegativo')) throw new Error(`Logo del panel incorrecto: ${JSON.stringify(logo)}`);
@@ -37,8 +38,9 @@ try {
   await mobilePage.waitForFunction(() => document.body.innerText.includes('RESUMEN'));
   await mobilePage.evaluate(() => {
     document.querySelector('button[aria-label="Menú"]')?.click();
-    [...document.querySelectorAll('nav button')].find((button) => button.textContent.includes('Punto de venta'))?.click();
+    [...document.querySelectorAll('nav button')].find((button) => button.textContent.includes('Ventas'))?.click();
   });
+  await mobilePage.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Nueva venta'))?.click());
   await mobilePage.waitForFunction(() => document.body.innerText.includes('PUNTO DE VENTA'));
   const mobile = await mobilePage.evaluate(() => {
     const bar = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Ver ticket · Cobrar'));

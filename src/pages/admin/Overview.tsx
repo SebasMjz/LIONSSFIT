@@ -17,20 +17,21 @@ const STATUS_STYLE: Record<string, string> = {
   finalizado: 'bg-black/5 text-black/50',
 };
 
-const QUICK: { id: SectionId; label: string; icon: typeof Package; tint: string }[] = [
-  { id: 'venta', label: 'Nueva venta', icon: ShoppingCart, tint: 'bg-brand-volt/25' },
+const QUICK: { id: SectionId | 'newSale'; label: string; icon: typeof Package; tint: string }[] = [
+  { id: 'newSale', label: 'Nueva venta', icon: ShoppingCart, tint: 'bg-brand-volt/25' },
   { id: 'pedidos', label: 'Despachar pedidos', icon: ClipboardList, tint: 'bg-brand-electric/10' },
   { id: 'descuentos', label: 'Nuevo código', icon: Tag, tint: 'bg-brand-coral/15' },
   { id: 'movimientos', label: 'Historial de ventas', icon: Receipt, tint: 'bg-brand-teal/15' },
 ];
 
 /** Resumen del panel: números de las ventas + atajos a cada sección. */
-export default function Overview({ onNavigate }: { onNavigate: (section: SectionId) => void }) {
-  const { products, drops, dropMeta, boxes, cards, sales } = useCatalog();
+export default function Overview({ onNavigate }: { onNavigate: (section: SectionId | 'newSale') => void }) {
+  const { products, drops, dropMeta, boxes, cards, sales, consignments } = useCatalog();
 
   const activeSales = sales.filter((sale) => sale.status !== 'anulada');
   const todaySales = activeSales.filter((sale) => new Date(sale.date).toDateString() === new Date().toDateString());
-  const todayRevenue = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+  const todayRevenue = todaySales.filter((sale) => !sale.consignmentId).reduce((sum, sale) => sum + sale.total, 0)
+    + consignments.flatMap((entry) => entry.payments).filter((payment) => new Date(payment.date).toDateString() === new Date().toDateString()).reduce((sum, payment) => sum + payment.amount, 0);
   const todayProfit = todaySales.reduce((sum, sale) => sum + sale.profit, 0);
   const revenue = activeSales.reduce((total, sale) => total + sale.total, 0);
   const profit = activeSales.reduce((total, sale) => total + sale.profit, 0);
@@ -47,7 +48,8 @@ export default function Overview({ onNavigate }: { onNavigate: (section: Section
     const day = new Date();
     day.setHours(0, 0, 0, 0);
     day.setDate(day.getDate() - (6 - index));
-    const amount = activeSales.filter((sale) => new Date(sale.date).toDateString() === day.toDateString()).reduce((sum, sale) => sum + sale.total, 0);
+    const amount = activeSales.filter((sale) => !sale.consignmentId && new Date(sale.date).toDateString() === day.toDateString()).reduce((sum, sale) => sum + sale.total, 0)
+      + consignments.flatMap((entry) => entry.payments).filter((payment) => new Date(payment.date).toDateString() === day.toDateString()).reduce((sum, payment) => sum + payment.amount, 0);
     return { label: day.toLocaleDateString('es-BO', { weekday: 'short' }), amount };
   });
   const maxDaily = Math.max(1, ...daily.map((day) => day.amount));
@@ -65,12 +67,11 @@ export default function Overview({ onNavigate }: { onNavigate: (section: Section
     <div>
       <SectionHeader
         title="RESUMEN"
-        subtitle="Tu negocio de un vistazo: ingresos, productos más vendidos y pedidos pendientes (datos de demostración)."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="Ingresos de hoy" value={formatBs(todayRevenue)} hint={`${todaySales.length} ventas hoy`} accent="#4C6FFF" />
-        <Stat label="Ganancia de hoy" value={formatBs(todayProfit)} hint="Ingreso menos costo de compra" accent="#B9FF52" />
+        <Stat label="Cobros de hoy" value={formatBs(todayRevenue)} hint="Ventas directas + abonos de consignaciones" accent="#4C6FFF" />
+        <Stat label="Ganancia facturada hoy" value={formatBs(todayProfit)} hint="Ventas confirmadas menos costo FIFO; puede quedar por cobrar" accent="#B9FF52" />
         <Stat label="Pedidos por despachar" value={String(pending)} hint="Tienda web · QR o tarjeta simulados" accent="#FF8066" />
         <Stat label="Ventas totales" value={String(activeSales.length)} hint={`${formatBs(revenue)} facturados`} accent="#25D0B8" />
         <Stat label="Margen global" value={`${margin}%`} hint={`${formatBs(profit)} de ganancia acumulada`} accent="#A855F7" />
@@ -87,7 +88,7 @@ export default function Overview({ onNavigate }: { onNavigate: (section: Section
           <h2 className="font-display text-sm">PRODUCTOS MÁS VENDIDOS</h2>
           <ol className="mt-3 divide-y divide-black/10">{best.map((item, index) => <li key={item.name} className="flex items-center gap-3 py-2.5"><span className="font-display text-lg text-black/30">0{index + 1}</span><span className="min-w-0 flex-1 truncate text-xs font-semibold">{item.name}</span><span className="text-xs text-black/50">{item.qty} u.</span><span className="text-xs font-bold">{formatBs(item.amount)}</span></li>)}</ol>
           {!best.length && <p className="py-5 text-xs text-black/45">Aún no hay ventas.</p>}
-          <div className="mt-2 border-t border-black/10 pt-3 text-xs text-black/50">Métodos: {payments.map((method) => `${PAYMENT_LABELS[method]} ${activeSales.filter((sale) => sale.payment === method).length}`).join(' · ')}</div>
+          <div className="mt-2 border-t border-black/10 pt-3 text-xs text-black/50">Métodos: {payments.map((method) => `${PAYMENT_LABELS[method]} ${activeSales.filter((sale) => !sale.consignmentId && sale.payment === method).length}`).join(' · ')} · Consignación {activeSales.filter((sale) => sale.consignmentId).length}</div>
         </section>
       </div>
       <p className="mt-3 text-xs text-black/45">{products.length} productos · {boxes.length} cajas · {cards.length} tarjetas · {products.reduce((sum, p) => sum + p.stock, 0)} unidades disponibles</p>

@@ -11,7 +11,6 @@ import {
   ClipboardList,
   PanelLeft,
   RotateCcw,
-  ShoppingCart,
   TicketPercent,
   TrendingUp,
   X,
@@ -29,16 +28,17 @@ import OrdersPanel from './OrdersPanel';
 import DropsPanel from './DropsPanel';
 import BoxesPanel from './BoxesPanel';
 import CardsPanel from './CardsPanel';
+import StockMovementsPanel from './StockMovementsPanel';
 
-export type SectionId = 'resumen' | 'venta' | 'pedidos' | 'productos' | 'descuentos' | 'movimientos' | 'drops' | 'cajas' | 'tarjetas';
+export type SectionId = 'resumen' | 'pedidos' | 'productos' | 'descuentos' | 'movimientos' | 'inventario' | 'drops' | 'cajas' | 'tarjetas';
 
 const SECTIONS: { id: SectionId; label: string; icon: typeof Package; hint: string }[] = [
   { id: 'resumen', label: 'Resumen', icon: LayoutGrid, hint: 'Todo de un vistazo' },
-  { id: 'venta', label: 'Punto de venta', icon: ShoppingCart, hint: 'Cobrar rápido' },
+  { id: 'movimientos', label: 'Ventas', icon: TrendingUp, hint: 'Historial y nueva venta' },
   { id: 'pedidos', label: 'Pedidos', icon: ClipboardList, hint: 'Tablero de despacho' },
   { id: 'productos', label: 'Productos', icon: Package, hint: 'Catálogo de prendas' },
   { id: 'descuentos', label: 'Descuentos', icon: TicketPercent, hint: 'Códigos de descuento' },
-  { id: 'movimientos', label: 'Ventas', icon: TrendingUp, hint: 'Ingresos y movimientos' },
+  { id: 'inventario', label: 'Movimientos de stock', icon: Package, hint: 'Entradas, salidas y lotes' },
   { id: 'drops', label: 'Drops', icon: Layers, hint: 'Colecciones' },
   { id: 'cajas', label: 'Cajas sorpresa', icon: Gift, hint: 'Packs misteriosos' },
   { id: 'tarjetas', label: 'Tarjetas', icon: CreditCard, hint: 'Puntos y bonus' },
@@ -52,8 +52,9 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ session, onLogout }: AdminDashboardProps) {
-  const { products, drops, boxes, cards, discountCodes, sales, storageFull, reset } = useCatalog();
+  const { products, drops, boxes, cards, discountCodes, sales, stockMovements, consignments, storageFull, reset } = useCatalog();
   const [section, setSection] = useState<SectionId>('resumen');
+  const [newSaleOpen, setNewSaleOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
@@ -74,18 +75,19 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
 
   const counts: Record<SectionId, number> = {
     resumen: 0,
-    venta: 0,
     pedidos: sales.filter((sale) => sale.channel === 'tienda' && sale.status !== 'anulada' && sale.orderStatus !== 'entregado').length,
     productos: products.length,
     descuentos: discountCodes.length,
     movimientos: sales.length,
+    inventario: stockMovements.length + consignments.filter((entry) => entry.lines.some((line) => line.qty > line.sold + line.returned)).length,
     drops: drops.length,
     cajas: boxes.length,
     tarjetas: cards.length,
   };
 
-  const goTo = (id: SectionId) => {
-    setSection(id);
+  const goTo = (id: SectionId | 'newSale') => {
+    setSection(id === 'newSale' ? 'movimientos' : id);
+    setNewSaleOpen(id === 'newSale');
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -239,11 +241,13 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
           </div>
 
           {section === 'resumen' && <Overview onNavigate={goTo} />}
-          {section === 'venta' && <PosPanel />}
           {section === 'pedidos' && <OrdersPanel />}
           {section === 'productos' && <ProductsPanel />}
           {section === 'descuentos' && <DiscountsPanel />}
-          {section === 'movimientos' && <SalesPanel />}
+           {section === 'movimientos' && (newSaleOpen
+             ? <PosPanel onBack={() => setNewSaleOpen(false)} />
+             : <SalesPanel onNewSale={() => setNewSaleOpen(true)} />)}
+          {section === 'inventario' && <StockMovementsPanel />}
           {section === 'drops' && <DropsPanel />}
           {section === 'cajas' && <BoxesPanel />}
           {section === 'tarjetas' && <CardsPanel />}
@@ -253,7 +257,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       <Confirm
         open={resetOpen}
         title="Restablecer la demo"
-        message="Se restablecen productos, drops, cajas y tarjetas. Las ventas, pedidos y códigos de descuento se conservan en el historial."
+         message="Se restablecen productos, drops, cajas y tarjetas. Las ventas, pedidos, consignaciones y códigos se conservan. Si hay prendas pendientes en consignación, el inventario y los drops se mantienen hasta resolverlas."
         confirmLabel="Restablecer"
         onConfirm={() => {
           reset();

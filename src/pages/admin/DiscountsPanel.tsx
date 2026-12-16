@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, Pencil, Plus, Power, Tag, Trash2 } from 'lucide-react';
-import type { DiscountCode } from '../../data/catalog';
+import { formatBs, type DiscountCode } from '../../data/catalog';
 import { discountLabel } from '../../lib/discounts';
 import { useCatalog } from '../../state/CatalogContext';
 import { Chip, Confirm, Field, Modal, SectionHeader, btnGhost, btnIcon, btnPrimary, cardCls, fieldCls, useToast } from './ui';
@@ -15,9 +15,10 @@ interface Draft {
   maxUses: string;
   expires: string;
   active: boolean;
+  allowOffers: boolean;
 }
 
-const blankDraft = (): Draft => ({ code: '', type: 'percent', value: '', uses: 0, maxUses: '', expires: '', active: true });
+const blankDraft = (): Draft => ({ code: '', type: 'percent', value: '', uses: 0, maxUses: '', expires: '', active: true, allowOffers: false });
 
 const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
@@ -26,7 +27,14 @@ const formatDate = (iso: string) =>
 
 /** Códigos de descuento: se usan en el POS y en el carrito de la tienda. */
 export default function DiscountsPanel() {
-  const { discountCodes, saveDiscountCode, removeDiscountCode } = useCatalog();
+  const { discountCodes, saveDiscountCode, removeDiscountCode, products, saveOffer } = useCatalog();
+  const [tab, setTab] = useState<'codes' | 'offers'>('offers');
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerSearch, setOfferSearch] = useState('');
+  const [selectedOfferIds, setSelectedOfferIds] = useState<string[]>([]);
+  const [offerType, setOfferType] = useState<'percent' | 'fixed'>('percent');
+  const [offerValue, setOfferValue] = useState('');
+  const [offerError, setOfferError] = useState('');
   const { notify, node } = useToast();
 
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -35,6 +43,8 @@ export default function DiscountsPanel() {
   const [toDelete, setToDelete] = useState<DiscountCode | null>(null);
 
   const isNew = editingCode === null;
+  const filteredOfferProducts = products.filter((product) =>
+    `${product.name} ${product.brand} ${product.id}`.toLocaleLowerCase().includes(offerSearch.trim().toLocaleLowerCase()));
 
   const openNew = () => {
     setDraft(blankDraft());
@@ -51,6 +61,7 @@ export default function DiscountsPanel() {
       maxUses: typeof code.maxUses === 'number' ? String(code.maxUses) : '',
       expires: code.expires ?? '',
       active: code.active,
+      allowOffers: code.allowOffers ?? false,
     });
     setEditingCode(code.code);
     setError('');
@@ -105,6 +116,7 @@ export default function DiscountsPanel() {
       maxUses,
       expires: draft.expires || undefined,
       active: draft.active,
+      allowOffers: draft.allowOffers,
     });
 
     notify(isNew ? `Código “${code}” creado` : `Código “${code}” actualizado`);
@@ -131,12 +143,63 @@ export default function DiscountsPanel() {
 
   return (
     <div>
-      <SectionHeader title="DESCUENTOS" subtitle="Se aplican en el punto de venta y en el carrito de la tienda pública.">
-        <button onClick={openNew} className={btnPrimary}>
+      <SectionHeader title="DESCUENTOS">
+        {tab === 'offers' ? <button onClick={() => { setOfferOpen(true); setOfferError(''); }} className={btnPrimary}>
+          <Plus className="h-4 w-4" /> Nueva rebaja
+        </button> : <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nuevo código
-        </button>
+        </button>}
       </SectionHeader>
 
+      <div className="mb-5 flex gap-2">
+        <button className={tab === 'offers' ? btnPrimary : btnGhost} onClick={() => setTab('offers')}>Productos en descuento</button>
+        <button className={tab === 'codes' ? btnPrimary : btnGhost} onClick={() => setTab('codes')}>Códigos promocionales</button>
+      </div>
+      {tab === 'offers' && <div className="space-y-5">
+        <div className={`${cardCls} divide-y divide-black/10`}>
+          {products.filter((product) => product.offer).map((product) => <div key={product.id} className="flex items-center justify-between gap-3 p-4 text-sm">
+            <div className="flex min-w-0 items-center gap-3"><img src={product.image} alt="" className="h-12 w-12 shrink-0 object-cover" /><div className="min-w-0"><strong className="block truncate">{product.name}</strong><p className="text-black/55">{formatBs(product.basePrice ?? product.price)} → {formatBs(product.price)} · {product.tag}</p></div></div>
+            <button className={btnGhost} onClick={() => saveOffer(product.id, undefined)}>Quitar</button>
+          </div>)}
+          {!products.some((product) => product.offer) && <p className="p-8 text-center text-sm text-black/50">Todavía no hay productos en descuento. Usá «Nueva rebaja» para elegir prendas.</p>}
+        </div>
+      </div>}
+      <Modal open={offerOpen} onClose={() => setOfferOpen(false)} title="NUEVA REBAJA"
+        footer={<><button onClick={() => setOfferOpen(false)} className={btnGhost}>Cancelar</button><button onClick={() => {
+          const value = Number(offerValue);
+          if (!selectedOfferIds.length) return setOfferError('Seleccioná al menos una prenda.');
+          if (!offerValue || !Number.isFinite(value) || value <= 0 || (offerType === 'percent' && value >= 100)) return setOfferError('Indicá una rebaja válida, menor al 100%.');
+          if (offerType === 'fixed' && selectedOfferIds.some((id) => {
+            const product = products.find((entry) => entry.id === id);
+            return !product || value >= (product.basePrice ?? product.price);
+          })) return setOfferError('El monto debe ser menor al precio de cada prenda seleccionada.');
+          selectedOfferIds.forEach((id) => saveOffer(id, { type: offerType, value }));
+          notify(`Rebaja aplicada a ${selectedOfferIds.length} ${selectedOfferIds.length === 1 ? 'prenda' : 'prendas'}`);
+          setSelectedOfferIds([]); setOfferValue(''); setOfferSearch(''); setOfferError(''); setOfferOpen(false);
+        }} className={btnPrimary}>Aplicar a {selectedOfferIds.length} {selectedOfferIds.length === 1 ? 'prenda' : 'prendas'}</button></>}>
+        <div className="space-y-4">
+          <Field label="Buscar prendas"><input aria-label="Buscar prendas para rebaja" value={offerSearch} onChange={(event) => setOfferSearch(event.target.value)} placeholder="Nombre, marca o ID…" className={fieldCls} /></Field>
+          <p className="text-xs text-black/55">{selectedOfferIds.length} seleccionadas · {filteredOfferProducts.length} resultados</p>
+          <div className="max-h-64 divide-y divide-black/5 overflow-y-auto border border-black/10">
+            {filteredOfferProducts.map((product) => <label key={product.id} className="flex cursor-pointer items-center gap-3 p-2 hover:bg-black/5">
+              <input type="checkbox" aria-label={`Seleccionar ${product.name}`} checked={selectedOfferIds.includes(product.id)}
+                onChange={(event) => setSelectedOfferIds((previous) => event.target.checked
+                  ? [...previous, product.id] : previous.filter((id) => id !== product.id))} className="h-4 w-4 shrink-0 accent-[#B9FF52]" />
+              <img src={product.image} alt="" className="h-10 w-10 shrink-0 object-cover" />
+              <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{product.name}</strong><span className="text-xs text-black/50">{product.brand} · {product.id} {product.offer ? '· ya tiene rebaja' : ''}</span></span>
+              <span className="text-xs">{formatBs(product.basePrice ?? product.price)}</span>
+            </label>)}
+            {!filteredOfferProducts.length && <p className="p-3 text-sm text-black/50">Sin resultados.</p>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Tipo"><div className="flex gap-2">{(['percent', 'fixed'] as const).map((type) =>
+              <button key={type} onClick={() => setOfferType(type)} aria-pressed={offerType === type} className={offerType === type ? btnPrimary : btnGhost}>{type === 'percent' ? 'Porcentaje' : 'Bs fijos'}</button>)}</div></Field>
+            <Field label={offerType === 'percent' ? 'Porcentaje' : 'Monto en Bs'}><input type="number" min="0.01" step="0.01" value={offerValue} onChange={(event) => setOfferValue(event.target.value)} className={fieldCls} /></Field>
+          </div>
+          {offerError && <p role="alert" className="text-sm text-red-600">{offerError}</p>}
+        </div>
+      </Modal>
+      {tab === 'codes' && <>
       {discountCodes.length > 0 ? (
         <div className="space-y-3">
           {discountCodes.map((code) => (
@@ -193,11 +256,11 @@ export default function DiscountsPanel() {
           </button>
         </div>
       )}
+      </>}
 
       <Modal
         open={draft !== null}
         title={isNew ? 'NUEVO CÓDIGO' : 'EDITAR CÓDIGO'}
-        subtitle="Se valida al momento de cobrar: activo, sin vencer y con usos disponibles."
         onClose={close}
         footer={
           <>
@@ -280,6 +343,7 @@ export default function DiscountsPanel() {
               />
               <span className="text-sm text-black/70">Activo (se puede usar en el POS y en la tienda)</span>
             </label>
+            <label className="flex cursor-pointer items-center gap-3 border border-black/10 bg-black/[0.03] px-4 py-3 sm:col-span-2"><input type="checkbox" checked={draft.allowOffers} onChange={(event) => set('allowOffers', event.target.checked)} className="h-4 w-4 accent-[#B9FF52]" /><span className="text-sm text-black/70">Permitir este código en pedidos con productos ya rebajados</span></label>
 
             {error && <p className="bg-red-50 px-3 py-2.5 text-xs text-red-500 sm:col-span-2">{error}</p>}
           </div>

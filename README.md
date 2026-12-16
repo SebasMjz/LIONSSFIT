@@ -47,7 +47,11 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
 - El panel es **tema claro** y tiene menú lateral retráctil. Secciones:
   - **Resumen**: ingresos de hoy, ganancia, ticket promedio, margen,
     productos más vendidos y pedidos por despachar.
-  - **Punto de venta**: elegir productos, ajustar precio, aplicar descuento
+  - **Ventas**: historial permanente por fecha, importe y canal; botón
+    **Nueva venta** para abrir el punto de venta dentro de la misma sección.
+    Una venta se puede ajustar o anular (devuelve stock y sale de las
+    estadísticas), **nunca borrar**.
+  - **Nueva venta / POS**: elegir productos, ajustar precio, aplicar descuento
     (código o manual), elegir método de pago (efectivo con cálculo de cambio,
     QR o transferencia) y cobrar. El ticket se abre como hoja en móvil; el
     botón de cobro queda fijo y en escritorio entra en la vista. El catálogo
@@ -55,11 +59,6 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
   - **Productos**: búsqueda, filtros, paginación, formulario de página
     completa (sin modal), precio de compra, stock y **subida de imágenes**
     (se comprimen en el navegador; sin URLs).
-  - **Descuentos**: generar códigos (% o monto fijo), usos, vencimiento y
-    activación. Se aplican en el POS **y** en el carrito de la tienda.
-  - **Ventas**: historial permanente por fecha, importe y canal. Una venta se
-    puede ajustar (prendas, cantidades, precios, descuento y método de pago) o
-    anular (devuelve stock y sale de las estadísticas), **nunca borrar**.
   - **Pedidos**: tablero Kanban de las compras web, con etapas Nuevo →
     Preparando → En camino → Entregado. Cada columna tiene scroll, botón para
     ver el detalle y los entregados se pueden archivar manualmente (o recuperar
@@ -67,6 +66,28 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
     elige QR o tarjeta simulados; la confirmación crea un pedido y una venta.
   - **Drops**: buscador en la lista y selector con búsqueda al filtrar/editar
     productos para cuando haya muchas colecciones.
+  - **Descuentos**: lista inicial de productos rebajados, búsqueda y selección
+    múltiple de prendas al crear una nueva rebaja; códigos promocionales y rebajas manuales por producto
+    (porcentaje o Bs). La etiqueta, el precio tachado y el precio cobrado
+    se actualizan automáticamente en tienda y POS. Cada código puede permitir
+    o impedir su uso con prendas ya rebajadas.
+  - **Movimientos de stock**: entradas por lote con costo propio y nuevo precio
+    público; salidas y muestras descuentan del disponible. Un mismo movimiento
+    puede agrupar varias prendas, con cantidad (y costo/precio en entradas) por
+    cada una. La elección de prendas se hace desde una lista buscable, no un
+    desplegable. Las ventas consumen unidades por FIFO y registran el costo de
+    cada lote, sin promediar costos de compra. El historial aparece primero;
+    «Registrar movimiento» abre un modal, igual que «Nueva consignación». Todo
+    queda en este navegador.
+  - **Consignaciones**: entregas a una persona/negocio con varias prendas y
+    precios pactados; se apartan del disponible. Se registran unidades vendidas
+    como ventas confirmadas y abonos parciales por separado. El panel distingue
+    facturación de cobros, lleva saldo y unidades pendientes, y permite devolver
+    unidades sin vender a sus lotes originales (y registrar devoluciones de
+    dinero si ya se habían cobrado anticipos). La creación y el detalle se
+    abren en un modal para concentrarse en la operación.
+  - **Ventas en móvil**: tocá una venta para ver el detalle; el menú de tres
+    puntos ofrece Editar y Anular sin eliminar el historial.
   - **Drops / Cajas sorpresa / Tarjetas de puntos**: como antes.
 - Todo se guarda en `localStorage` (`leozma:catalog:v1`) y se refleja en la
   tienda pública al instante. **Restablecer** recupera el catálogo inicial;

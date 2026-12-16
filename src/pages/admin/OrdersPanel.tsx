@@ -21,7 +21,7 @@ export default function OrdersPanel() {
 
   return (
     <div>
-      <SectionHeader title="PEDIDOS" subtitle="Avanzá el despacho con las flechas. Cuando entregues, archivá el pedido; la venta queda en el historial." />
+      <SectionHeader title="PEDIDOS" />
       <div className="mb-5 flex flex-wrap gap-3">
         <span className={`${cardCls} px-4 py-3 text-sm font-semibold`}>{orders.filter((sale) => (sale.orderStatus ?? 'nuevo') !== 'entregado').length} por despachar</span>
         <span className={`${cardCls} px-4 py-3 text-sm font-semibold`}>{orders.length} pedidos web</span>
@@ -82,7 +82,7 @@ export default function OrdersPanel() {
           <button type="button" onClick={() => unarchiveOrder(sale.id)} className="flex h-9 items-center gap-1 border border-black/10 px-2 text-xs" aria-label={`Recuperar ${sale.id}`}><ArchiveRestore className="h-4 w-4" /> Recuperar</button>
         </div>)}</div>
       </details>}
-      <Modal open={Boolean(selected)} onClose={() => setSelectedId(null)} title={`PEDIDO ${selected?.id.toUpperCase() ?? ''}`} subtitle={selected ? `${new Date(selected.date).toLocaleString('es-BO')} · ${selected.archivedAt ? 'Archivado' : (selected.orderStatus ?? 'nuevo').replace('_', ' ')}` : ''} width="max-w-xl"
+      <Modal open={Boolean(selected)} onClose={() => setSelectedId(null)} title={`PEDIDO ${selected?.id.toUpperCase() ?? ''}`} width="max-w-xl"
         footer={<button type="button" onClick={() => setSelectedId(null)} className={btnGhost}>Cerrar detalle</button>}>
         {selected && <div className="space-y-4 text-sm text-black/70">
           <div className="grid gap-2 sm:grid-cols-2"><p>Canal: <strong>Tienda web</strong></p><p>Pago: <strong>{PAYMENT_LABELS[selected.payment]} (demo)</strong></p><p>Creado: <strong>{new Date(selected.date).toLocaleString('es-BO')}</strong></p><p>Estado: <strong className="capitalize">{selected.archivedAt ? 'Archivado' : (selected.orderStatus ?? 'nuevo').replace('_', ' ')}</strong></p></div>
