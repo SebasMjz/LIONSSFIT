@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import CartDrawer from './components/CartDrawer';
+import CartDrawer, { type CheckoutSummary } from './components/CartDrawer';
 import Checkout from './components/Checkout';
 import BoxModal from './components/BoxModal';
 import LoadingScreen from './components/LoadingScreen';
@@ -39,9 +39,12 @@ function RouteFallback({ label, onBusy }: { label: string; onBusy: (busy: boolea
   return <PageSkeleton label={label} />;
 }
 
+/** Confirmación abierta: un pedido de la tienda o la compra de una tarjeta de puntos. */
+type CheckoutState = { mode: 'pedido'; summary: CheckoutSummary } | { mode: 'tarjeta'; total: number; points: number };
+
 export default function App() {
   const cart = useCart();
-  const { cards } = useCatalog();
+  const { cards, products, registerSale } = useCatalog();
   const pathname = useRoutePath();
   const route = normalizeRoute(pathname);
 
@@ -49,7 +52,8 @@ export default function App() {
   const [transitioning, setTransitioning] = useState(false);
   const [routeBusy, setRouteBusy] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkout, setCheckout] = useState<{ total: number; points: number } | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutState | null>(null);
+  const [checkoutError, setCheckoutError] = useState('');
   const [box, setBox] = useState<{ price: number; name: string } | null>(null);
 
   const firstRoute = useRef(true);
@@ -85,35 +89,72 @@ export default function App() {
     };
   }, [cartOpen, checkout, box]);
 
+  // stock real de una prenda según el catálogo vivo (no el que traía el item)
+  const stockOf = (product: Product) => products.find((item) => item.id === product.id)?.stock ?? 0;
+
+  // solo se agrega si queda stock y el carrito no está completo
+  const canAdd = (product: Product) => {
+    const inCart = cart.items.find((item) => item.id === product.id)?.qty ?? 0;
+    return stockOf(product) > inCart;
+  };
+
+  // si el stock bajó (venta en el panel u otra vista), se recortan las cantidades del carrito
+  const cartItems = cart.items;
+  const updateCartQty = cart.updateQty;
+  useEffect(() => {
+    cartItems.forEach((item) => {
+      const product = products.find((entry) => entry.id === item.id);
+      const stock = product ? Math.max(0, product.stock) : 0;
+      if (item.qty > stock) updateCartQty(item.id, stock - item.qty);
+    });
+  }, [cartItems, updateCartQty, products]);
+
   const handleAdd = (product: Product) => {
-    cart.add(product);
+    if (!canAdd(product)) return;
+    cart.add({ ...product, stock: stockOf(product) });
     setCartOpen(true);
   };
 
   // compra rápida desde la tarjeta: solo agrega, sin abrir la ficha ni el carrito
-  const handleQuickAdd = (product: Product) => cart.add(product);
+  const handleQuickAdd = (product: Product) => {
+    if (!canAdd(product)) return;
+    cart.add({ ...product, stock: stockOf(product) });
+  };
 
   // cualquier tarjeta de prenda abre su propia vista /producto/:id
   const handlePreview = (product: Product) => navigate(productRoute(product.id));
 
-  const handleCheckout = () => {
-    if (cart.total === 0) return;
-    setCheckout({ total: cart.total, points: Math.round(cart.total) });
-    cart.clear();
-    setCartOpen(false);
-    animate('lz-confetti', { burst: true, zIndex: 95 });
+  const handleCheckout = (summary: CheckoutSummary) => {
+    if (summary.items.length === 0) return;
+    try {
+      const sale = registerSale({
+        channel: 'tienda',
+        payment: 'transferencia',
+        items: summary.items,
+        discount: summary.discount,
+        discountCode: summary.discountCode,
+      });
+      setCheckoutError('');
+      setCheckout({ mode: 'pedido', summary: { ...summary, discount: sale.discount, total: sale.total, points: Math.round(sale.total) } });
+      cart.clear();
+      setCartOpen(false);
+      animate('lz-confetti', { burst: true, zIndex: 95 });
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'No se pudo registrar el pedido.');
+    }
   };
 
   const handleBuyCard = (cardId: string) => {
     const card = cards.find((item) => item.id === cardId);
     if (!card) return;
-    setCheckout({ total: card.price, points: card.points });
+    // compra de tarjeta de puntos: no es una venta de prendas, no se registra
+    setCheckout({ mode: 'tarjeta', total: card.price, points: card.points });
     animate('lz-confetti', { burst: true, zIndex: 95 });
   };
 
   if (isAdminRoute) {
     return (
-      <div className="min-h-screen bg-ink-950 font-body text-white antialiased">
+      <div className="min-h-screen bg-[#F4F5F7] font-body text-black antialiased">
         <Suspense fallback={<PageSkeleton label="Cargando el panel" />}>
           <AdminApp route={route} />
         </Suspense>
@@ -168,8 +209,16 @@ export default function App() {
         onUpdateQty={cart.updateQty}
         onRemove={cart.remove}
         onCheckout={handleCheckout}
+        error={checkoutError}
       />
-      {checkout && <Checkout total={checkout.total} pointsEarned={checkout.points} onDone={() => setCheckout(null)} />}
+      {checkout && (
+        <Checkout
+          total={checkout.mode === 'pedido' ? checkout.summary.total : checkout.total}
+          pointsEarned={checkout.mode === 'pedido' ? checkout.summary.points : checkout.points}
+          summary={checkout.mode === 'pedido' ? checkout.summary : undefined}
+          onDone={() => setCheckout(null)}
+        />
+      )}
       {box && <BoxModal boxPrice={box.price} boxName={box.name} onClose={() => setBox(null)} />}
       <LoadingScreen open={loading} />
     </div>

@@ -95,7 +95,7 @@ export default function CardsPanel() {
       {cards.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => (
-            <article key={card.id} className="flex flex-col border border-white/10 bg-ink-900">
+            <article key={card.id} className="flex flex-col border border-black/10 bg-white">
               <div className={`relative h-40 overflow-hidden bg-gradient-to-br ${card.gradient} p-5 text-white`}>
                 <div className="absolute -right-8 -top-16 h-44 w-44 rounded-full border border-white/20" />
                 <div className="relative flex h-full flex-col justify-between">
@@ -115,36 +115,36 @@ export default function CardsPanel() {
 
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-display text-3xl text-white">
+                  <span className="font-display text-3xl text-black">
                     {(card.points || 0).toLocaleString('es-BO')}
-                    <small className="ml-1.5 font-body text-[10px] font-bold uppercase tracking-widest text-white/40">pts</small>
+                    <small className="ml-1.5 font-body text-[10px] font-bold uppercase tracking-widest text-black/50">pts</small>
                   </span>
                   <TrendingUp className="h-5 w-5 text-brand-volt" />
                 </div>
 
-                <p className="mt-2 text-xs text-white/45">
+                <p className="mt-2 text-xs text-black/50">
                   {formatBs(card.price)}
                   {card.points > 0 && ` · ${formatBs(Math.round((card.price / card.points) * 1000))} por 1.000 pts`}
                 </p>
 
-                <ul className="mt-3 flex-1 space-y-1.5 border-t border-white/10 pt-3">
+                <ul className="mt-3 flex-1 space-y-1.5 border-t border-black/10 pt-3">
                   {card.perks.map((perk) => (
-                    <li key={perk} className="text-[11px] leading-relaxed text-white/50">— {perk}</li>
+                    <li key={perk} className="text-[11px] leading-relaxed text-black/60">— {perk}</li>
                   ))}
-                  {card.perks.length === 0 && <li className="text-[11px] text-white/30">Sin beneficios cargados.</li>}
+                  {card.perks.length === 0 && <li className="text-[11px] text-black/45">Sin beneficios cargados.</li>}
                 </ul>
 
                 <div className="mt-4 flex items-center gap-2">
                   <button
                     onClick={() => openEdit(card)}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-2 bg-brand-volt px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-950 transition hover:bg-white"
+                    className="inline-flex h-9 flex-1 items-center justify-center gap-2 bg-brand-volt px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-950 transition hover:bg-black hover:text-brand-volt"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Editar
                   </button>
                   <button
                     onClick={() => setToDelete(card)}
                     aria-label={`Eliminar ${card.name}`}
-                    className={`${btnIcon} hover:border-red-500/50 hover:text-red-400`}
+                    className={`${btnIcon} hover:border-red-500/50 hover:text-red-500`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -154,9 +154,9 @@ export default function CardsPanel() {
           ))}
         </div>
       ) : (
-        <div className="border border-dashed border-white/15 px-6 py-14 text-center">
-          <p className="font-display text-xl">NO HAY TARJETAS</p>
-          <p className="mx-auto mt-3 max-w-sm text-sm text-white/45">Creá la primera tarjeta de puntos para mostrarla en la tienda.</p>
+        <div className="border border-dashed border-black/15 px-6 py-14 text-center">
+          <p className="font-display text-xl text-black">NO HAY TARJETAS</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-black/45">Creá la primera tarjeta de puntos para mostrarla en la tienda.</p>
           <button onClick={openNew} className={`${btnPrimary} mt-6`}>
             <Plus className="h-4 w-4" /> Nueva tarjeta
           </button>
@@ -215,19 +215,19 @@ export default function CardsPanel() {
               </Field>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-3 border border-white/10 bg-white/[0.03] px-4 py-3 sm:col-span-2">
+            <label className="flex cursor-pointer items-center gap-3 border border-black/10 bg-black/[0.03] px-4 py-3 sm:col-span-2">
               <input
                 type="checkbox"
                 checked={Boolean(draft.featured)}
                 onChange={(event) => set('featured', event.target.checked)}
                 className="h-4 w-4 accent-[#B9FF52]"
               />
-              <span className="flex items-center gap-2 text-sm text-white/70">
+              <span className="flex items-center gap-2 text-sm text-black/70">
                 <Star className="h-3.5 w-3.5 text-brand-volt" /> Destacar esta tarjeta
               </span>
             </label>
 
-            {error && <p className="border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300 sm:col-span-2">{error}</p>}
+            {error && <p className="border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-500 sm:col-span-2">{error}</p>}
           </div>
         )}
       </Modal>

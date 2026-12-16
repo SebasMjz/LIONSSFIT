@@ -1,5 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DROPS, POINTS_CARDS, PRODUCTS, SURPRISE_BOXES, type PointsCard, type Product, type SurpriseBox } from '../data/catalog';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  DROPS,
+  DISCOUNT_CODES,
+  POINTS_CARDS,
+  PRODUCTS,
+  SALES,
+  SURPRISE_BOXES,
+  withInventory,
+  type DiscountCode,
+  type PointsCard,
+  type Product,
+  type Sale,
+  type SaleChannel,
+  type PaymentMethod,
+  type SurpriseBox,
+} from '../data/catalog';
+import { applyDiscount } from '../lib/discounts';
 
 /**
  * Catálogo vivo de la demo.
@@ -23,6 +39,8 @@ export interface CatalogData {
   dropMeta: Record<string, DropMeta>;
   boxes: SurpriseBox[];
   cards: PointsCard[];
+  discountCodes: DiscountCode[];
+  sales: Sale[];
 }
 
 const SEED: CatalogData = {
@@ -36,6 +54,8 @@ const SEED: CatalogData = {
   },
   boxes: SURPRISE_BOXES,
   cards: POINTS_CARDS,
+  discountCodes: DISCOUNT_CODES,
+  sales: SALES,
 };
 
 const STORAGE_KEY = 'leozma:catalog:v1';
@@ -54,11 +74,14 @@ function load(): CatalogData {
       return SEED;
     }
     return {
-      products: parsed.products as Product[],
+      // datos viejos sin cost/stock reciben los valores por defecto
+      products: (parsed.products as Product[]).map(withInventory),
       drops: parsed.drops as string[],
       dropMeta: (parsed.dropMeta as Record<string, DropMeta>) ?? SEED.dropMeta,
       boxes: parsed.boxes as SurpriseBox[],
       cards: parsed.cards as PointsCard[],
+      discountCodes: isList(parsed.discountCodes) ? (parsed.discountCodes as DiscountCode[]) : SEED.discountCodes,
+      sales: isList(parsed.sales) ? (parsed.sales as Sale[]) : SEED.sales,
     };
   } catch {
     return SEED;
@@ -77,6 +100,8 @@ function nextId(prefix: string, items: { id: string }[]): string {
 interface CatalogContextValue extends CatalogData {
   /** true si el catálogo se modificó respecto de la semilla (se puede restablecer). */
   dirty: boolean;
+  /** true si el navegador no dio más espacio (localStorage lleno). */
+  storageFull: boolean;
   saveProduct: (product: Product) => void;
   removeProduct: (id: string) => void;
   addDrop: (name: string) => void;
@@ -88,6 +113,19 @@ interface CatalogContextValue extends CatalogData {
   removeBox: (id: string) => void;
   saveCard: (card: PointsCard) => void;
   removeCard: (id: string) => void;
+  saveDiscountCode: (code: DiscountCode) => void;
+  removeDiscountCode: (code: string) => void;
+  /**
+   * Registra una venta (POS o tienda): calcula totales y ganancia,
+   * baja el stock de las prendas y devuelve el movimiento guardado.
+   */
+  registerSale: (input: {
+    channel: SaleChannel;
+    payment: PaymentMethod;
+    items: { productId: string; name: string; qty: number; price: number; cost: number }[];
+    discount?: number;
+    discountCode?: string;
+  }) => Sale;
   reset: () => void;
   nextProductId: () => string;
   nextBoxId: () => string;
@@ -98,12 +136,17 @@ const CatalogContext = createContext<CatalogContextValue | null>(null);
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<CatalogData>(() => load());
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const [storageFull, setStorageFull] = useState(false);
 
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      setStorageFull(false);
     } catch {
-      // modo privado / cuota llena: la demo sigue funcionando en memoria
+      // cuota llena (fotos pesadas): la demo sigue en memoria y se avisa en el panel
+      setStorageFull(true);
     }
   }, [data]);
 
@@ -186,6 +229,81 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     setData((prev) => ({ ...prev, cards: prev.cards.filter((item) => item.id !== id) }));
   }, []);
 
+  const saveDiscountCode = useCallback((code: DiscountCode) => {
+    setData((prev) => {
+      const exists = prev.discountCodes.some((item) => item.code.toUpperCase() === code.code.toUpperCase());
+      return {
+        ...prev,
+        discountCodes: exists
+          ? prev.discountCodes.map((item) => (item.code.toUpperCase() === code.code.toUpperCase() ? code : item))
+          : [...prev.discountCodes, code],
+      };
+    });
+  }, []);
+
+  const removeDiscountCode = useCallback((code: string) => {
+    setData((prev) => ({ ...prev, discountCodes: prev.discountCodes.filter((item) => item.code !== code) }));
+  }, []);
+
+  const registerSale = useCallback<CatalogContextValue['registerSale']>(
+    (input) => {
+      const current = dataRef.current;
+      if (!input.items.length) throw new Error('Agregá al menos una prenda a la venta.');
+      const qtyByProduct = new Map<string, number>();
+      const items = input.items.map((item) => {
+        const product = current.products.find((entry) => entry.id === item.productId);
+        if (!product) throw new Error(`La prenda “${item.name}” ya no existe.`);
+        if (!Number.isInteger(item.qty) || item.qty <= 0) throw new Error('La cantidad debe ser mayor a cero.');
+        if (!Number.isFinite(item.price) || item.price < 0) throw new Error('El precio de venta no es válido.');
+        qtyByProduct.set(product.id, (qtyByProduct.get(product.id) ?? 0) + item.qty);
+        return { productId: product.id, name: product.name, qty: item.qty, price: item.price, cost: product.cost };
+      });
+      for (const [id, qty] of qtyByProduct) {
+        const product = current.products.find((entry) => entry.id === id);
+        if (!product || qty > product.stock) throw new Error(`No hay stock suficiente de “${product?.name ?? id}”.`);
+      }
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const cost = items.reduce((sum, item) => sum + item.cost * item.qty, 0);
+      const codeResult = input.discountCode ? applyDiscount(current.discountCodes, input.discountCode, subtotal) : null;
+      if (codeResult && !codeResult.ok) throw new Error(codeResult.error);
+      const manualDiscount = Number(input.discount ?? 0);
+      if (!Number.isFinite(manualDiscount) || manualDiscount < 0) throw new Error('El descuento no es válido.');
+      const discount = codeResult?.ok ? codeResult.amount : Math.min(subtotal, Math.round(manualDiscount * 100) / 100);
+      const total = Math.round((subtotal - discount) * 100) / 100;
+
+      const sale: Sale = {
+        id: nextId('v', current.sales),
+        date: new Date().toISOString(),
+        channel: input.channel,
+        payment: input.payment,
+        items,
+        subtotal,
+        discount,
+        discountCode: codeResult?.ok ? codeResult.code.code : undefined,
+        total,
+        cost,
+        profit: total - cost,
+      };
+
+      const next: CatalogData = {
+        ...current,
+        sales: [...current.sales, sale],
+        discountCodes: current.discountCodes.map((code) =>
+          code.code.toUpperCase() === (sale.discountCode ?? '').toUpperCase() ? { ...code, uses: code.uses + 1 } : code,
+        ),
+        products: current.products.map((product) => {
+          const qty = qtyByProduct.get(product.id);
+          return qty ? { ...product, stock: product.stock - qty } : product;
+        }),
+      };
+      dataRef.current = next;
+      setData(next);
+
+      return sale;
+    },
+    [],
+  );
+
   const reset = useCallback(() => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -199,6 +317,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     () => ({
       ...data,
       dirty: JSON.stringify(data) !== JSON.stringify(SEED),
+      storageFull,
       saveProduct,
       removeProduct,
       addDrop,
@@ -209,12 +328,32 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       removeBox,
       saveCard,
       removeCard,
+      saveDiscountCode,
+      removeDiscountCode,
+      registerSale,
       reset,
       nextProductId: () => nextId('p', data.products),
       nextBoxId: () => nextId('b', data.boxes),
       nextCardId: () => nextId('c', data.cards),
     }),
-    [data, saveProduct, removeProduct, addDrop, renameDrop, setDropMeta, removeDrop, saveBox, removeBox, saveCard, removeCard, reset],
+    [
+      data,
+      storageFull,
+      saveProduct,
+      removeProduct,
+      addDrop,
+      renameDrop,
+      setDropMeta,
+      removeDrop,
+      saveBox,
+      removeBox,
+      saveCard,
+      removeCard,
+      saveDiscountCode,
+      removeDiscountCode,
+      registerSale,
+      reset,
+    ],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

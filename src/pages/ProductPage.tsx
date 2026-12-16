@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Box, ChevronRight, Heart, Image as ImageIcon, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
 import { formatBs, type Product } from '../data/catalog';
 import { brandStyle } from '../data/theme';
@@ -35,6 +35,12 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
   const [quantity, setQuantity] = useState(1);
   const [saved, setSaved] = useState(false);
 
+  // la cantidad en pantalla nunca puede superar el stock actual
+  useEffect(() => {
+    const limit = product ? Math.max(product.stock, 1) : 1;
+    setQuantity((current) => Math.min(current, limit));
+  }, [product]);
+
   const related = useMemo(() => {
     if (!product) return [];
     const sameBrand = products.filter((item) => item.id !== product.id && item.brand === product.brand);
@@ -59,9 +65,12 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
   const style = brandStyle(product.brand);
   const gallery = product.images;
   const has3d = Boolean(product.model3d);
+  const soldOut = product.stock <= 0;
+  const lowStock = product.stock > 0 && product.stock <= 3;
 
   const add = () => {
-    for (let index = 0; index < quantity; index += 1) onAdd(product);
+    const max = Math.min(quantity, product.stock);
+    for (let index = 0; index < max; index += 1) onAdd(product);
   };
 
   const goPhoto = (delta: number) => setPhoto((i) => (i + delta + gallery.length) % gallery.length);
@@ -199,6 +208,23 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
               )}
             </div>
 
+            {/* estado del stock */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {soldOut ? (
+                <span className="bg-red-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-red-500">
+                  Agotado
+                </span>
+              ) : lowStock ? (
+                <span className="bg-amber-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">
+                  Últimas {product.stock} unidades
+                </span>
+              ) : (
+                <span className="bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600">
+                  En stock · {product.stock} unidades
+                </span>
+              )}
+            </div>
+
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="flex items-center gap-2 bg-[#f3f3ef] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/55">
                 <ImageIcon className="h-3.5 w-3.5" /> {gallery.length} fotos
@@ -242,18 +268,20 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
 
             {/* cantidad + carrito */}
             <div className="mt-7 flex gap-3">
-              <div className="flex h-14 items-center border border-black/15">
+              <div className={`flex h-14 items-center border ${soldOut ? 'border-black/10 text-black/30' : 'border-black/15'}`}>
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="flex h-full w-12 items-center justify-center hover:bg-black/5"
+                  disabled={soldOut || quantity <= 1}
+                  className={`flex h-full w-12 items-center justify-center ${soldOut || quantity <= 1 ? 'cursor-not-allowed' : 'hover:bg-black/5'}`}
                   aria-label="Reducir cantidad"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
                 <span className="w-8 text-center font-bold tabular-nums">{quantity}</span>
                 <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="flex h-full w-12 items-center justify-center hover:bg-black/5"
+                  onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                  disabled={soldOut || quantity >= product.stock}
+                  className={`flex h-full w-12 items-center justify-center ${soldOut || quantity >= product.stock ? 'cursor-not-allowed' : 'hover:bg-black/5'}`}
                   aria-label="Aumentar cantidad"
                 >
                   <Plus className="h-4 w-4" />
@@ -261,15 +289,20 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
               </div>
               <button
                 onClick={add}
-                className="group relative flex h-14 flex-1 items-center justify-center gap-3 overflow-hidden bg-black px-5 font-display text-sm text-white transition hover:text-black"
+                disabled={soldOut}
+                className={`group relative flex h-14 flex-1 items-center justify-center gap-3 overflow-hidden px-5 font-display text-sm transition ${
+                  soldOut ? 'cursor-not-allowed bg-black/30 text-white' : 'bg-black text-white hover:text-black'
+                }`}
               >
-                <span
-                  className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                  style={{ backgroundColor: style.color }}
-                  aria-hidden="true"
-                />
-                <span className="relative">AGREGAR AL CARRITO</span>
-                <ArrowRight className="relative h-4 w-4 transition group-hover:translate-x-1" />
+                {!soldOut && (
+                  <span
+                    className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                    style={{ backgroundColor: style.color }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative">{soldOut ? 'SIN STOCK' : 'AGREGAR AL CARRITO'}</span>
+                {!soldOut && <ArrowRight className="relative h-4 w-4 transition group-hover:translate-x-1" />}
               </button>
               <button
                 onClick={() => setSaved(!saved)}

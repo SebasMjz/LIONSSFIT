@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Loader2, Pencil, Plus, Search, Star, Trash2, UploadCloud, X } from 'lucide-react';
 import { BRAND_NAMES } from '../../data/theme';
 import { formatBs, type Brand, type Category, type Gender, type Product } from '../../data/catalog';
 import type { GarmentId } from '../../data/garments';
+import { MAX_IMAGES, fileToDataUrl } from '../../lib/images';
 import { useCatalog } from '../../state/CatalogContext';
 import { Confirm, Field, Modal, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
 
@@ -32,8 +33,8 @@ const MODELS: { id: string; label: string }[] = [
   { id: 'shorts', label: 'Shorts 3D' },
 ];
 
-const DEFAULT_IMAGE =
-  'https://images.pexels.com/photos/16265819/pexels-photo-16265819.jpeg?auto=compress&cs=tinysrgb&h=900&w=700';
+/** Filas por página de la tabla. */
+const PAGE_SIZE = 10;
 
 const blankProduct = (drop: string): Product => ({
   id: '',
@@ -43,9 +44,49 @@ const blankProduct = (drop: string): Product => ({
   gender: 'hombre',
   category: 'hoodies',
   price: 0,
-  image: DEFAULT_IMAGE,
-  images: [DEFAULT_IMAGE],
+  cost: 0,
+  stock: 1,
+  image: '',
+  images: [],
 });
+
+/** Mini-título de cada bloque del formulario + línea separadora. */
+function BlockTitle({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">{children}</p>
+      <span className="h-px flex-1 bg-black/10" />
+    </div>
+  );
+}
+
+/** Chip de etiqueta: acento de marca con opacidad, texto negro sobre blanco. */
+const tagChip = (tag: string) =>
+  tag.startsWith('-')
+    ? 'bg-brand-coral/25 text-black'
+    : tag === 'Top ventas'
+      ? 'bg-brand-volt/30 text-black'
+      : 'bg-brand-teal/20 text-black';
+
+/** Estilos de los botones numerados de paginación. */
+const pageBtnCls =
+  'inline-flex h-9 min-w-[2.25rem] items-center justify-center border border-black/10 bg-white px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-black/55 transition hover:border-black/25 hover:text-black disabled:cursor-not-allowed disabled:opacity-40';
+const pageActiveCls =
+  'inline-flex h-9 min-w-[2.25rem] items-center justify-center border border-black bg-black/5 px-3 text-[11px] font-bold tracking-[0.14em] text-black';
+
+/** 1, 2, … 5, 6, 7 … 12 — salta el medio cuando hay muchas páginas. */
+function pageNumbers(current: number, total: number): (number | '…')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const pages = [...new Set([1, total, current - 1, current, current + 1])]
+    .filter((page) => page >= 1 && page <= total)
+    .sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  pages.forEach((page, index) => {
+    if (index > 0 && page - pages[index - 1] > 1) out.push('…');
+    out.push(page);
+  });
+  return out;
+}
 
 /** Alta y edición de prendas del catálogo (los cambios se ven en la tienda). */
 export default function ProductsPanel() {
@@ -55,12 +96,16 @@ export default function ProductsPanel() {
   const [query, setQuery] = useState('');
   const [dropFilter, setDropFilter] = useState('todos');
   const [brandFilter, setBrandFilter] = useState('todas');
+  const [page, setPage] = useState(1);
 
   const [draft, setDraft] = useState<Product | null>(null);
-  const [extras, setExtras] = useState('');
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [isNew, setIsNew] = useState(false);
   const [formError, setFormError] = useState('');
   const [toDelete, setToDelete] = useState<Product | null>(null);
+  const uploadVersion = useRef(0);
 
   const list = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -76,46 +121,113 @@ export default function ProductsPanel() {
     });
   }, [products, query, dropFilter, brandFilter]);
 
+  // cualquier cambio de filtro o búsqueda vuelve a la primera página
+  useEffect(() => {
+    setPage(1);
+  }, [query, dropFilter, brandFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+  const visible = list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
   const openNew = () => {
-    setDraft(blankProduct(drops[0] ?? 'Legacy Sale'));
-    setExtras('');
+    uploadVersion.current += 1;
+    const fresh = blankProduct(drops[0] ?? 'Legacy Sale');
+    setDraft(fresh);
+    setGallery(fresh.images);
     setIsNew(true);
     setFormError('');
   };
 
   const openEdit = (product: Product) => {
+    uploadVersion.current += 1;
     setDraft({ ...product });
-    setExtras(product.images.slice(1).join(', '));
+    setGallery(product.images.length ? product.images : [product.image]);
     setIsNew(false);
     setFormError('');
   };
 
   const close = () => {
+    uploadVersion.current += 1;
     setDraft(null);
     setFormError('');
+    setDragging(false);
+    setProcessing(false);
+  };
+
+  /** Archivos → data URLs comprimidos (se procesan en paralelo). */
+  const addFiles = async (files: File[]) => {
+    if (processing) return;
+    const version = uploadVersion.current;
+    const incoming = files.filter((file) => file.type.startsWith('image/'));
+    if (incoming.length === 0) {
+      notify('Ese archivo no es una imagen.');
+      return;
+    }
+    const free = MAX_IMAGES - gallery.length;
+    if (free <= 0) {
+      notify(`Máximo ${MAX_IMAGES} fotos por prenda.`);
+      return;
+    }
+    const accepted = incoming.slice(0, free);
+    if (accepted.length < incoming.length) {
+      notify(`Máximo ${MAX_IMAGES} fotos por prenda: se agregaron ${accepted.length}.`);
+    }
+
+    setProcessing(true);
+    const results = await Promise.allSettled(accepted.map((file) => fileToDataUrl(file)));
+    if (version !== uploadVersion.current) return;
+    const ready: string[] = [];
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') ready.push(result.value);
+      else notify(`No se pudo leer “${accepted[index].name}”.`);
+    });
+    setGallery((current) => [...current, ...ready].slice(0, MAX_IMAGES));
+    setProcessing(false);
+  };
+
+  const removeImage = (index: number) => {
+    if (gallery.length <= 1) {
+      notify('La prenda necesita al menos una foto.');
+      return;
+    }
+    setGallery((current) => current.filter((_, position) => position !== index));
+  };
+
+  const makeMain = (index: number) => {
+    setGallery((current) => [current[index], ...current.filter((_, position) => position !== index)]);
   };
 
   const save = () => {
-    if (!draft) return;
+    if (!draft || processing) return;
     const name = draft.name.trim();
     if (!name) return setFormError('Poné un nombre para la prenda.');
-    if (!Number(draft.price) || Number(draft.price) <= 0) return setFormError('El precio debe ser mayor a 0.');
 
-    const image = draft.image.trim() || DEFAULT_IMAGE;
-    const extraList = extras
-      .split(',')
-      .map((url) => url.trim())
-      .filter((url) => url && url !== image);
+    const price = Number(draft.price);
+    if (!Number.isFinite(price) || price <= 0) return setFormError('El precio de venta debe ser mayor a 0.');
+
+    const cost = Number(draft.cost);
+    if (!Number.isFinite(cost) || cost < 0) return setFormError('El precio de compra no puede ser negativo.');
+
+    const stock = Number(draft.stock);
+    if (!Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock)) {
+      return setFormError('El stock debe ser un número entero mayor o igual a 0.');
+    }
+
+    const images = gallery.map((url) => url.trim()).filter(Boolean);
+    if (images.length === 0) return setFormError('Subí al menos una foto de la prenda.');
 
     saveProduct({
       ...draft,
       id: isNew ? nextProductId() : draft.id,
       name,
-      price: Number(draft.price),
+      price,
+      cost,
+      stock,
       oldPrice: draft.oldPrice ? Number(draft.oldPrice) : undefined,
       drop: draft.drop || drops[0] || 'Legacy Sale',
-      image,
-      images: [image, ...extraList],
+      image: images[0],
+      images,
       tag: draft.tag || undefined,
       model3d: (draft.model3d as GarmentId | undefined) || undefined,
     });
@@ -130,7 +242,7 @@ export default function ProductsPanel() {
 
   return (
     <div>
-      <SectionHeader title="PRODUCTOS" subtitle="Prendas visibles en la tienda: precio, drop, fotos y etiquetas.">
+      <SectionHeader title="PRODUCTOS" subtitle="Prendas visibles en la tienda: precio, costo, stock, fotos y etiquetas.">
         <button onClick={openNew} className={btnPrimary}>
           <Plus className="h-4 w-4" /> Nuevo producto
         </button>
@@ -139,7 +251,7 @@ export default function ProductsPanel() {
       {/* filtros */}
       <div className="mb-5 flex flex-col gap-3 lg:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -161,75 +273,106 @@ export default function ProductsPanel() {
         </select>
       </div>
 
-      <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/40">
+      <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-black/40">
         {list.length} de {products.length} prendas
       </p>
 
       {/* tabla */}
       {list.length > 0 ? (
-        <div className="overflow-x-auto border border-white/10">
-          <table className="w-full min-w-[860px] text-left">
+        <div className="overflow-x-auto border border-black/10 bg-white">
+          <table className="w-full min-w-[940px] text-left">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.03] text-[10px] uppercase tracking-[0.16em] text-white/40">
+              <tr className="border-b border-black/10 bg-black/[0.03] text-[10px] uppercase tracking-[0.16em] text-black/40">
                 <th className="px-4 py-3 font-bold">Prenda</th>
                 <th className="px-4 py-3 font-bold">Drop</th>
-                <th className="px-4 py-3 font-bold">Categoría</th>
-                <th className="px-4 py-3 font-bold">Precio</th>
+                <th className="px-4 py-3 font-bold">Venta</th>
+                <th className="px-4 py-3 font-bold">Costo</th>
+                <th className="px-4 py-3 font-bold">Stock</th>
                 <th className="px-4 py-3 font-bold">Etiqueta</th>
                 <th className="px-4 py-3 text-right font-bold">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {list.map((product) => (
-                <tr key={product.id} className="transition hover:bg-white/[0.03]">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <img src={product.image} alt="" className="h-12 w-10 shrink-0 bg-white/5 object-cover" />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">{product.name}</p>
-                        <p className="truncate text-[11px] text-white/40">{product.brand} · {product.id}</p>
+            <tbody className="divide-y divide-black/5">
+              {visible.map((product) => {
+                const margin = product.price > 0 ? Math.round(((product.price - product.cost) / product.price) * 100) : 0;
+                return (
+                  <tr key={product.id} className="transition hover:bg-black/[0.03]">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <img src={product.image} alt="" className="h-12 w-10 shrink-0 border border-black/10 bg-black/5 object-cover" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-black">{product.name}</p>
+                          <p className="truncate text-[11px] text-black/40">{product.brand} · {product.id}</p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-white/60">{product.drop}</td>
-                  <td className="px-4 py-3 text-xs text-white/60">
-                    {CATEGORIES.find((item) => item.id === product.category)?.label ?? product.category}
-                    <span className="ml-1.5 text-white/30">· {product.gender}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="text-sm font-bold tabular-nums text-white">{formatBs(product.price)}</span>
-                    {product.oldPrice && (
-                      <span className="ml-2 text-[11px] text-white/30 line-through">{formatBs(product.oldPrice)}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {product.tag ? (
-                      <span className="bg-brand-volt px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-ink-950">
-                        {product.tag}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-black/60">{product.drop}</td>
+                    <td className="px-4 py-3">
+                      <span className="block text-sm font-bold tabular-nums text-black">{formatBs(product.price)}</span>
+                      {product.oldPrice ? (
+                        <span className="text-[11px] tabular-nums text-black/35 line-through">{formatBs(product.oldPrice)}</span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="block text-sm tabular-nums text-black/70">{formatBs(product.cost)}</span>
+                      <span className={`text-[11px] tabular-nums ${margin < 0 ? 'text-red-500' : 'text-black/45'}`}>
+                        margen {margin}%
                       </span>
-                    ) : (
-                      <span className="text-[11px] text-white/25">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      <button onClick={() => openEdit(product)} aria-label={`Editar ${product.name}`} className={btnIcon}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button onClick={() => setToDelete(product)} aria-label={`Eliminar ${product.name}`} className={`${btnIcon} hover:border-red-500/50 hover:text-red-400`}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-3">
+                      {product.stock === 0 ? (
+                        <span className="inline-flex items-center bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-red-500">
+                          Agotado
+                        </span>
+                      ) : product.stock <= 3 ? (
+                        <span
+                          title={`${product.stock} unidades`}
+                          className="inline-flex items-center bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-600"
+                        >
+                          {product.stock} uds
+                        </span>
+                      ) : (
+                        <span
+                          title={`${product.stock} unidades`}
+                          className="inline-flex items-center bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600"
+                        >
+                          {product.stock} uds
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {product.tag ? (
+                        <span className={`inline-flex px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${tagChip(product.tag)}`}>
+                          {product.tag}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-black/30">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        <button onClick={() => openEdit(product)} aria-label={`Editar ${product.name}`} className={btnIcon}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setToDelete(product)}
+                          aria-label={`Eliminar ${product.name}`}
+                          className={`${btnIcon} hover:border-red-300 hover:text-red-500`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       ) : (
-        <div className="border border-dashed border-white/15 px-6 py-14 text-center">
-          <p className="font-display text-xl">SIN RESULTADOS</p>
-          <p className="mx-auto mt-3 max-w-sm text-sm text-white/45">
+        <div className="border border-dashed border-black/15 px-6 py-14 text-center">
+          <p className="font-display text-xl text-black">SIN RESULTADOS</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-black/45">
             {products.length === 0
               ? 'El catálogo está vacío. Cargá la primera prenda para que aparezca en la tienda.'
               : 'Ninguna prenda coincide con esos filtros.'}
@@ -240,116 +383,246 @@ export default function ProductsPanel() {
         </div>
       )}
 
+      {/* paginación (una sola página = sin controles) */}
+      {list.length > 0 && totalPages > 1 && (
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border border-black/10 bg-white px-4 py-3 sm:flex-row">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-black/45">
+            Página <span className="text-black">{current}</span> de {totalPages} · {list.length} de {products.length} prendas
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button onClick={() => setPage(current - 1)} disabled={current <= 1} className={pageBtnCls}>
+              Anterior
+            </button>
+            {pageNumbers(current, totalPages).map((entry, index) =>
+              entry === '…' ? (
+                <span key={`gap-${index}`} className="px-1 text-black/35">…</span>
+              ) : (
+                <button
+                  key={entry}
+                  onClick={() => setPage(entry)}
+                  aria-current={entry === current ? 'page' : undefined}
+                  className={entry === current ? pageActiveCls : pageBtnCls}
+                >
+                  {entry}
+                </button>
+              ),
+            )}
+            <button onClick={() => setPage(current + 1)} disabled={current >= totalPages} className={pageBtnCls}>
+              Siguiente
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* formulario */}
       <Modal
         open={draft !== null}
         title={isNew ? 'NUEVO PRODUCTO' : 'EDITAR PRODUCTO'}
         subtitle={isNew ? 'Se publica en la tienda al guardar.' : `Editando ${draft?.id}`}
         onClose={close}
+        width="max-w-3xl"
         footer={
           <>
             <button onClick={close} className={btnGhost}>Cancelar</button>
-            <button onClick={save} className={btnPrimary}>{isNew ? 'Agregar' : 'Guardar cambios'}</button>
+            <button onClick={save} disabled={processing} className={btnPrimary}>{processing ? 'Procesando fotos…' : isNew ? 'Agregar' : 'Guardar cambios'}</button>
           </>
         }
       >
         {draft && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Field label="Nombre">
-                <input value={draft.name} onChange={(event) => set('name', event.target.value)} placeholder="Hoodie Apex Oversized" className={fieldCls} />
-              </Field>
-            </div>
-
-            <Field label="Marca">
-              <select value={draft.brand} onChange={(event) => set('brand', event.target.value as Brand)} className={fieldCls}>
-                {BRAND_NAMES.map((brand) => (
-                  <option key={brand} value={brand}>{brand}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Drop">
-              <select value={draft.drop} onChange={(event) => set('drop', event.target.value)} className={fieldCls}>
-                {drops.map((drop) => (
-                  <option key={drop} value={drop}>{drop}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Para quién">
-              <select value={draft.gender} onChange={(event) => set('gender', event.target.value as Gender)} className={fieldCls}>
-                {GENDERS.map((item) => (
-                  <option key={item.id} value={item.id}>{item.label}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Categoría">
-              <select value={draft.category} onChange={(event) => set('category', event.target.value as Category)} className={fieldCls}>
-                {CATEGORIES.map((item) => (
-                  <option key={item.id} value={item.id}>{item.label}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Precio (Bs)">
-              <input
-                type="number"
-                min={0}
-                value={draft.price || ''}
-                onChange={(event) => set('price', Number(event.target.value))}
-                className={fieldCls}
-              />
-            </Field>
-
-            <Field label="Precio anterior (opcional)" hint="Si tiene, se muestra tachado y habilita el descuento.">
-              <input
-                type="number"
-                min={0}
-                value={draft.oldPrice || ''}
-                onChange={(event) => set('oldPrice', Number(event.target.value) || undefined)}
-                className={fieldCls}
-              />
-            </Field>
-
-            <Field label="Etiqueta">
-              <select value={draft.tag ?? ''} onChange={(event) => set('tag', event.target.value || undefined)} className={fieldCls}>
-                {TAGS.map((tag) => (
-                  <option key={tag || 'none'} value={tag}>{tag || 'Sin etiqueta'}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Vista 3D">
-              <select value={draft.model3d ?? ''} onChange={(event) => set('model3d', (event.target.value || undefined) as GarmentId | undefined)} className={fieldCls}>
-                {MODELS.map((model) => (
-                  <option key={model.id || 'none'} value={model.id}>{model.label}</option>
-                ))}
-              </select>
-            </Field>
-
-            <div className="sm:col-span-2">
-              <Field label="Foto principal (URL)">
-                <input value={draft.image} onChange={(event) => set('image', event.target.value)} placeholder="https://…" className={fieldCls} />
-              </Field>
-            </div>
-
-            <div className="sm:col-span-2">
-              <Field label="Fotos extra de la galería" hint="Separadas por coma. Se muestran en la ficha de la prenda.">
-                <input value={extras} onChange={(event) => setExtras(event.target.value)} placeholder="https://…, https://…" className={fieldCls} />
-              </Field>
-            </div>
-
-            {draft.image && (
+          <div>
+            {/* 1. información */}
+            <BlockTitle>Información</BlockTitle>
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/45">Vista previa</p>
-                <img src={draft.image} alt="" className="h-40 w-32 border border-white/10 bg-white/5 object-cover" />
+                <Field label="Nombre">
+                  <input value={draft.name} onChange={(event) => set('name', event.target.value)} placeholder="Hoodie Apex Oversized" className={fieldCls} />
+                </Field>
               </div>
-            )}
+
+              <Field label="Marca">
+                <select value={draft.brand} onChange={(event) => set('brand', event.target.value as Brand)} className={fieldCls}>
+                  {BRAND_NAMES.map((brand) => (
+                    <option key={brand} value={brand}>{brand}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Drop">
+                <select value={draft.drop} onChange={(event) => set('drop', event.target.value)} className={fieldCls}>
+                  {drops.map((drop) => (
+                    <option key={drop} value={drop}>{drop}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Para quién">
+                <select value={draft.gender} onChange={(event) => set('gender', event.target.value as Gender)} className={fieldCls}>
+                  {GENDERS.map((item) => (
+                    <option key={item.id} value={item.id}>{item.label}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Categoría">
+                <select value={draft.category} onChange={(event) => set('category', event.target.value as Category)} className={fieldCls}>
+                  {CATEGORIES.map((item) => (
+                    <option key={item.id} value={item.id}>{item.label}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Etiqueta">
+                <select value={draft.tag ?? ''} onChange={(event) => set('tag', event.target.value || undefined)} className={fieldCls}>
+                  {TAGS.map((tag) => (
+                    <option key={tag || 'none'} value={tag}>{tag || 'Sin etiqueta'}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Vista 3D">
+                <select value={draft.model3d ?? ''} onChange={(event) => set('model3d', (event.target.value || undefined) as GarmentId | undefined)} className={fieldCls}>
+                  {MODELS.map((model) => (
+                    <option key={model.id || 'none'} value={model.id}>{model.label}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            {/* 2. precios e inventario */}
+            <div className="mt-7">
+              <BlockTitle>Precios e inventario</BlockTitle>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Precio de venta (Bs)" hint="Obligatorio: es lo que paga el cliente.">
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={draft.price || ''}
+                    onChange={(event) => set('price', Number(event.target.value))}
+                    className={fieldCls}
+                  />
+                </Field>
+
+                <Field label="Precio anterior (opcional)" hint="Si tiene, se muestra tachado y habilita el descuento.">
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={draft.oldPrice || ''}
+                    onChange={(event) => set('oldPrice', Number(event.target.value) || undefined)}
+                    className={fieldCls}
+                  />
+                </Field>
+
+                <Field label="Precio de compra (Bs)" hint="Costo de la prenda: con esto el panel calcula la ganancia.">
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={draft.cost || ''}
+                    onChange={(event) => set('cost', Number(event.target.value))}
+                    className={fieldCls}
+                  />
+                </Field>
+
+                <Field label="Stock (unidades)" hint="0 = agotado en la tienda.">
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={draft.stock || ''}
+                    onChange={(event) => set('stock', Number(event.target.value))}
+                    className={fieldCls}
+                  />
+                </Field>
+              </div>
+            </div>
+
+            {/* 3. imágenes */}
+            <div className="mt-7">
+              <BlockTitle>Imágenes</BlockTitle>
+
+              <div
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  const files = Array.from(event.dataTransfer.files ?? []);
+                  if (files.length) void addFiles(files);
+                }}
+                className={`border border-dashed px-4 py-7 text-center transition ${
+                  dragging ? 'border-black bg-black/[0.04]' : 'border-black/20 bg-black/[0.02] hover:border-black/40'
+                }`}
+              >
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={(event) => {
+                      const files = Array.from(event.target.files ?? []);
+                      event.target.value = '';
+                      if (files.length) void addFiles(files);
+                    }}
+                  />
+                  <UploadCloud className="h-6 w-6 text-black/45" />
+                  <span className="text-xs font-semibold text-black/70">Arrastrá fotos o hacé clic</span>
+                  <span className="text-[11px] text-black/45">JPG, PNG, WebP… · se comprimen solas</span>
+                </label>
+                {processing && (
+                  <span className="mt-3 inline-flex items-center gap-2 text-[11px] font-medium text-black/55">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Procesando…
+                  </span>
+                )}
+              </div>
+
+              {gallery.length > 0 && (
+                <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+                  {gallery.map((src, index) => (
+                    <div key={`${src.slice(-40)}-${index}`} className="group relative aspect-[3/4] overflow-hidden border border-black/10 bg-black/5">
+                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      {index === 0 && (
+                        <span className="absolute left-1 top-1 bg-brand-volt px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-ink-950">
+                          Principal
+                        </span>
+                      )}
+                      <div className="absolute right-1 top-1 flex gap-1">
+                        {index !== 0 && (
+                          <button
+                            type="button"
+                            onClick={() => makeMain(index)}
+                            title="Hacer foto principal"
+                            className="flex h-6 w-6 items-center justify-center border border-black/10 bg-white/90 text-black/60 transition hover:text-black"
+                          >
+                            <Star className="h-3 w-3" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          title="Quitar foto"
+                          className="flex h-6 w-6 items-center justify-center border border-black/10 bg-white/90 text-black/60 transition hover:border-red-300 hover:text-red-500"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <p className="mt-2 text-[11px] text-black/45">
+                {gallery.length} de {MAX_IMAGES} fotos · la primera es la principal de la tarjeta.
+              </p>
+            </div>
 
             {formError && (
-              <p className="border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300 sm:col-span-2">{formError}</p>
+              <p className="mt-5 border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-500">{formError}</p>
             )}
           </div>
         )}

@@ -18,7 +18,11 @@ export interface Product {
   drop: string;
   gender: Gender;
   category: Category;
-  price: number; // Bs
+  price: number; // Bs — precio de venta
+  /** Precio de compra (costo para Leozma): de acá sale la ganancia. */
+  cost: number;
+  /** Unidades disponibles en stock. 0 = agotado. */
+  stock: number;
   oldPrice?: number;
   /** Foto principal (la de las tarjetas). */
   image: string;
@@ -27,6 +31,51 @@ export interface Product {
   /** Si existe, el modal ofrece "Ver en 3D". */
   model3d?: GarmentId;
   tag?: string;
+}
+
+/** Método de pago cobrado en el POS / tienda. */
+export type PaymentMethod = 'efectivo' | 'qr' | 'transferencia';
+/** De dónde salió la venta: punto de venta o tienda pública. */
+export type SaleChannel = 'pos' | 'tienda';
+
+export interface SaleItem {
+  productId: string;
+  name: string;
+  qty: number;
+  /** Precio unitario cobrado (puede haberse ajustado en el POS). */
+  price: number;
+  /** Costo unitario al momento de vender. */
+  cost: number;
+}
+
+/** Movimiento de venta: lo que alimenta ingresos, ganancias y estadísticas. */
+export interface Sale {
+  id: string; // v1, v2…
+  date: string; // ISO
+  channel: SaleChannel;
+  payment: PaymentMethod;
+  items: SaleItem[];
+  subtotal: number;
+  /** Descuento aplicado en Bs. */
+  discount: number;
+  discountCode?: string;
+  total: number; // subtotal - discount
+  cost: number; // suma de costos
+  profit: number; // total - cost
+}
+
+/** Código de descuento generado desde el panel (POS + tienda pública). */
+export interface DiscountCode {
+  code: string; // mayúsculas, sin espacios
+  type: 'percent' | 'fixed'; // % del total o monto fijo en Bs
+  value: number;
+  /** Veces que ya se usó. */
+  uses: number;
+  /** Límite de usos (sin límite si no se define). */
+  maxUses?: number;
+  /** Fecha de vencimiento YYYY-MM-DD (sin límite si no se define). */
+  expires?: string;
+  active: boolean;
 }
 
 export interface SurpriseBox {
@@ -63,7 +112,7 @@ const shots = (main: number, extras: number[]) => ({
   images: [px(main), ...extras.map(px)],
 });
 
-export const PRODUCTS: Product[] = [
+const RAW_LIST: ProductInput[] = [
   { id: 'p1', name: 'Hoodie Apex Oversized', brand: 'Gymshark', drop: 'Drop 04: Volt Season', gender: 'hombre', category: 'hoodies', price: 689, oldPrice: 850, ...shots(16265819, [841130, 1488463]), model3d: 'hoodie', tag: 'Nuevo' },
   { id: 'p2', name: 'Hoodie Shadow Training', brand: 'Gymshark', drop: 'Drop 03: Iron Mind', gender: 'hombre', category: 'hoodies', price: 620, ...shots(17883716, [949129, 703016]), model3d: 'hoodie' },
   { id: 'p3', name: 'Tanque Power Cut', brand: 'Gymshark', drop: 'Drop 04: Volt Season', gender: 'hombre', category: 'tanques', price: 340, ...shots(16265818, [841130, 949129]), model3d: 'tank', tag: 'Top ventas' },
@@ -95,6 +144,28 @@ export const PRODUCTS: Product[] = [
   { id: 'p27', name: 'Hoodie Dfyne Flow', brand: 'Dfyne', drop: 'Legacy Sale', gender: 'mujer', category: 'sudaderas', price: 520, oldPrice: 640, ...shots(9789598, [1488463, 3757376]), tag: '-18%' },
 ];
 
+/**
+ * Completa precio de compra y stock de la semilla (y de cualquier dato viejo
+ * guardado en el navegador): el costo queda entre 55% y 63% del precio y el
+ * stock alterna entre 8 y 24 unidades. p8 nace agotada para mostrar ese estado.
+ */
+
+/** La semilla y los datos viejos pueden venir sin costo/stock. */
+type ProductInput = Omit<Product, 'cost' | 'stock'> & Partial<Pick<Product, 'cost' | 'stock'>>;
+
+export const withInventory = (product: ProductInput): Product => {
+  const n = Number(product.id.replace(/\D/g, '')) || 0;
+  return {
+    ...product,
+    cost: product.cost ?? Math.round((product.price * (0.55 + (n % 5) * 0.02)) / 5) * 5,
+    stock: product.stock ?? (n === 8 ? 0 : [8, 12, 16, 20, 24][n % 5]),
+  };
+};
+
+const RAW_PRODUCTS: ProductInput[] = RAW_LIST;
+
+export const PRODUCTS: Product[] = RAW_PRODUCTS.map(withInventory);
+
 export const SURPRISE_BOXES: SurpriseBox[] = [
   {
     id: 'b1', name: 'Caja Sorpresa Básica', tier: 'basica', price: 390, value: 650, pieces: '2 prendas', perks: ['2 prendas Gymshark originales', 'Mínimo 1 prenda de drop activo', 'Sticker pack Leozma'],
@@ -124,3 +195,55 @@ export const POINTS_CARDS: PointsCard[] = [
 
 export const formatBs = (n: number) =>
   'Bs ' + n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  efectivo: 'Efectivo',
+  qr: 'QR',
+  transferencia: 'Transferencia',
+};
+
+export const CHANNEL_LABELS: Record<SaleChannel, string> = {
+  pos: 'POS',
+  tienda: 'Tienda',
+};
+
+/** Códigos de descuento de la demo (se pueden crear, editar y borrar desde el panel). */
+export const DISCOUNT_CODES: DiscountCode[] = [
+  { code: 'LEOZMA10', type: 'percent', value: 10, uses: 3, maxUses: 100, active: true },
+  { code: 'VOLT20', type: 'percent', value: 20, uses: 0, maxUses: 50, expires: '2026-12-31', active: true },
+  { code: 'BIENVENIDA50', type: 'fixed', value: 50, uses: 12, active: true },
+  { code: 'CIERRE', type: 'percent', value: 15, uses: 20, maxUses: 20, active: false },
+];
+
+const isoDaysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
+/** Arma una venta de ejemplo a partir de pares [id de producto, cantidad]. */
+const seedSale = (
+  id: string,
+  days: number,
+  channel: SaleChannel,
+  payment: PaymentMethod,
+  lines: [string, number][],
+  discount = 0,
+  discountCode?: string,
+): Sale => {
+  const items: SaleItem[] = lines.map(([productId, qty]) => {
+    const product = PRODUCTS.find((item) => item.id === productId) ?? PRODUCTS[0];
+    return { productId: product.id, name: product.name, qty, price: product.price, cost: product.cost };
+  });
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const cost = items.reduce((sum, item) => sum + item.cost * item.qty, 0);
+  const total = Math.max(0, subtotal - discount);
+  return { id, date: isoDaysAgo(days), channel, payment, items, subtotal, discount, discountCode, total, cost, profit: total - cost };
+};
+
+/** Movimientos de ejemplo para que el panel nazca con estadísticas. */
+export const SALES: Sale[] = [
+  seedSale('v1', 6, 'pos', 'efectivo', [['p1', 1], ['p4', 1]]),
+  seedSale('v2', 5, 'tienda', 'transferencia', [['p9', 1], ['p18', 1]], 77, 'LEOZMA10'),
+  seedSale('v3', 4, 'pos', 'qr', [['p10', 1], ['p3', 2]]),
+  seedSale('v4', 3, 'pos', 'efectivo', [['p5', 2], ['p8', 1]]),
+  seedSale('v5', 2, 'tienda', 'transferencia', [['p17', 1], ['p21', 1]]),
+  seedSale('v6', 1, 'pos', 'qr', [['p22', 1], ['p25', 1], ['p4', 2]], 100, 'BIENVENIDA50'),
+  seedSale('v7', 0, 'pos', 'efectivo', [['p12', 1], ['p9', 1]]),
+];

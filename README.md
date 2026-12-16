@@ -44,13 +44,32 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
 
 - Credenciales sugeridas: `admin@leozma.com` / `leozma2026`
   — en realidad **cualquier correo y contraseña funcionan**: no hay backend.
-- El dashboard administra productos, drops, cajas sorpresa y tarjetas de puntos.
-  Los cambios se guardan en `localStorage` (`leozma:catalog:v1`) y se reflejan
-  en la tienda pública al instante. Hay un botón **Restablecer** para volver al
+- El panel es **tema claro** y tiene menú lateral retráctil. Secciones:
+  - **Resumen**: ingresos, ganancia, ventas y atajos.
+  - **Punto de venta**: elegir productos, ajustar precio, aplicar descuento
+    (código o manual), elegir método de pago (efectivo con cálculo de cambio,
+    QR o transferencia) y cobrar.
+  - **Productos**: búsqueda, filtros, paginación, precio de compra, stock y
+    **subida de imágenes** (se comprimen en el navegador; sin URLs).
+  - **Descuentos**: generar códigos (% o monto fijo), usos, vencimiento y
+    activación. Se aplican en el POS **y** en el carrito de la tienda.
+  - **Ventas**: ingresos, costos, ganancia, margen, ticket promedio, gráfico de
+    los últimos 14 días, top productos y tabla de movimientos.
+  - **Drops / Cajas sorpresa / Tarjetas de puntos**: como antes.
+- Todo se guarda en `localStorage` (`leozma:catalog:v1`) y se refleja en la
+  tienda pública al instante. Hay un botón **Restablecer** para volver al
   catálogo original.
+- **Datos de demostración:** precios de compra y stock iniciales son estimados;
+  las ventas y códigos precargados son ejemplos. Las imágenes subidas se
+  comprimen y quedan en este navegador (hasta agotar la cuota de `localStorage`).
+  **No se sincronizan entre dispositivos ni navegadores.** El login acepta
+  cualquier correo y contraseña y **no protege datos reales**; el POS no procesa
+  pagos. Para operar un negocio real hace falta autenticación, almacenamiento
+  de imágenes y base de datos en un servidor.
 
 Archivos: `src/state/CatalogContext.tsx` (estado compartido),
-`src/state/auth.ts` (sesión de demo) y `src/pages/admin/*`.
+`src/state/auth.ts` (sesión de demo), `src/lib/discounts.ts` (reglas de
+descuento), `src/lib/images.ts` (compresión de fotos) y `src/pages/admin/*`.
 
 ## Deploy
 

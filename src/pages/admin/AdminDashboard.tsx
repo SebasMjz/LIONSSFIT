@@ -1,24 +1,47 @@
-import { useState } from 'react';
-import { CreditCard, ExternalLink, Gift, Layers, LayoutGrid, LogOut, Menu, Package, RotateCcw, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  CreditCard,
+  ExternalLink,
+  Gift,
+  Layers,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  Package,
+  PanelLeft,
+  RotateCcw,
+  ShoppingCart,
+  TicketPercent,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 import logoUrl from '../../img/logo.png';
 import type { AdminSession } from '../../state/auth';
 import { useCatalog } from '../../state/CatalogContext';
 import { btnGhost, btnIcon, Confirm } from './ui';
 import Overview from './Overview';
+import PosPanel from './PosPanel';
 import ProductsPanel from './ProductsPanel';
+import DiscountsPanel from './DiscountsPanel';
+import SalesPanel from './SalesPanel';
 import DropsPanel from './DropsPanel';
 import BoxesPanel from './BoxesPanel';
 import CardsPanel from './CardsPanel';
 
-export type SectionId = 'resumen' | 'productos' | 'drops' | 'cajas' | 'tarjetas';
+export type SectionId = 'resumen' | 'venta' | 'productos' | 'descuentos' | 'movimientos' | 'drops' | 'cajas' | 'tarjetas';
 
 const SECTIONS: { id: SectionId; label: string; icon: typeof Package; hint: string }[] = [
   { id: 'resumen', label: 'Resumen', icon: LayoutGrid, hint: 'Todo de un vistazo' },
+  { id: 'venta', label: 'Punto de venta', icon: ShoppingCart, hint: 'Cobrar rápido' },
   { id: 'productos', label: 'Productos', icon: Package, hint: 'Catálogo de prendas' },
+  { id: 'descuentos', label: 'Descuentos', icon: TicketPercent, hint: 'Códigos de descuento' },
+  { id: 'movimientos', label: 'Ventas', icon: TrendingUp, hint: 'Ingresos y movimientos' },
   { id: 'drops', label: 'Drops', icon: Layers, hint: 'Colecciones' },
   { id: 'cajas', label: 'Cajas sorpresa', icon: Gift, hint: 'Packs misteriosos' },
   { id: 'tarjetas', label: 'Tarjetas', icon: CreditCard, hint: 'Puntos y bonus' },
 ];
+
+const NAV_KEY = 'leozma:admin-nav';
 
 interface AdminDashboardProps {
   session: AdminSession;
@@ -26,14 +49,32 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ session, onLogout }: AdminDashboardProps) {
-  const { products, drops, boxes, cards, dirty, reset } = useCatalog();
+  const { products, drops, boxes, cards, discountCodes, sales, storageFull, reset } = useCatalog();
   const [section, setSection] = useState<SectionId>('resumen');
   const [menuOpen, setMenuOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(NAV_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(NAV_KEY, collapsed ? '1' : '0');
+    } catch {
+      // La preferencia del menú se mantiene en memoria si no hay almacenamiento.
+    }
+  }, [collapsed]);
 
   const counts: Record<SectionId, number> = {
     resumen: 0,
+    venta: 0,
     productos: products.length,
+    descuentos: discountCodes.length,
+    movimientos: sales.length,
     drops: drops.length,
     cajas: boxes.length,
     tarjetas: cards.length,
@@ -45,6 +86,8 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const toggleNav = () => setCollapsed((value) => !value);
+
   const nav = (
     <nav className="space-y-1">
       {SECTIONS.map((item) => {
@@ -54,16 +97,19 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
           <button
             key={item.id}
             onClick={() => goTo(item.id)}
-            className={`flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${
+            title={collapsed ? item.label : undefined}
+            className={`flex w-full items-center gap-3 border-l-2 py-3 text-left transition ${
+              collapsed ? 'justify-center px-0' : 'px-4'
+            } ${
               active
-                ? 'border-brand-volt bg-white/[0.06] text-white'
-                : 'border-transparent text-white/50 hover:bg-white/[0.03] hover:text-white'
+                ? 'border-brand-volt bg-black/[0.05] text-black'
+                : 'border-transparent text-black/55 hover:bg-black/[0.03] hover:text-black'
             }`}
           >
-            <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-brand-volt' : ''}`} />
-            <span className="flex-1 text-sm font-semibold">{item.label}</span>
-            {counts[item.id] > 0 && (
-              <span className="text-[10px] font-bold tabular-nums text-white/35">{counts[item.id]}</span>
+            <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-black' : ''}`} />
+            {!collapsed && <span className="flex-1 text-sm font-semibold">{item.label}</span>}
+            {!collapsed && counts[item.id] > 0 && (
+              <span className="text-[10px] font-bold tabular-nums text-black/35">{counts[item.id]}</span>
             )}
           </button>
         );
@@ -85,49 +131,83 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
     </div>
   );
 
+  const toggleBtn = (
+    <button
+      onClick={toggleNav}
+      title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+      aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+      className={`${btnIcon} shrink-0`}
+    >
+      <PanelLeft className="h-4 w-4" />
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="min-h-screen bg-[#F4F5F7]">
       {/* barra lateral */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/10 bg-ink-900 lg:flex">
-        <div className="border-b border-white/10 px-5 py-6">
-          <img src={logoUrl} alt="LEOZMA" className="h-9 w-auto" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.24em] text-brand-volt">Panel de control</p>
-        </div>
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-black/10 bg-white transition-[width] duration-300 lg:flex ${
+          collapsed ? 'w-[76px]' : 'w-64'
+        }`}
+      >
+        {collapsed ? (
+          <div className="flex flex-col items-center gap-3 border-b border-black/10 px-3 py-5">
+            <img src={logoUrl} alt="LEOZMA" className="h-7 w-auto" />
+            {toggleBtn}
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-2 border-b border-black/10 px-5 py-6">
+            <div className="min-w-0">
+              <img src={logoUrl} alt="LEOZMA" className="h-9 w-auto" />
+              <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.24em] text-black/40">Panel de control</p>
+            </div>
+            {toggleBtn}
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto py-4">{nav}</div>
 
-        <div className="border-t border-white/10 px-5 py-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center bg-brand-volt font-display text-sm text-ink-950">
+        <div className={`border-t border-black/10 py-5 ${collapsed ? 'px-3' : 'px-5'}`}>
+          <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
+            <span
+              title={collapsed ? `${session.name} · ${session.email}` : undefined}
+              className="flex h-9 w-9 shrink-0 items-center justify-center bg-brand-volt font-display text-sm text-black"
+            >
               {session.name.slice(0, 1).toUpperCase()}
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{session.name}</p>
-              <p className="truncate text-[11px] text-white/40">{session.email}</p>
-            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-black">{session.name}</p>
+                <p className="truncate text-[11px] text-black/40">{session.email}</p>
+              </div>
+            )}
           </div>
           <button
             onClick={onLogout}
-            className="mt-4 flex w-full items-center justify-center gap-2 border border-white/15 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white/60 transition hover:border-white/40 hover:text-white"
+            title={collapsed ? 'Cerrar sesión' : undefined}
+            className={`mt-4 flex w-full items-center justify-center gap-2 border border-black/15 py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-black/60 transition hover:border-black/40 hover:text-black ${
+              collapsed ? 'px-0' : ''
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5" /> Cerrar sesión
+            <LogOut className="h-3.5 w-3.5" />
+            {!collapsed && 'Cerrar sesión'}
           </button>
         </div>
       </aside>
 
       {/* barra superior móvil */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-900/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-black/10 bg-white/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             <img src={logoUrl} alt="LEOZMA" className="h-8 w-auto" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-volt">Panel</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-black/50">Panel</span>
           </div>
           <button onClick={() => setMenuOpen((value) => !value)} aria-label="Menú" className={btnIcon}>
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
         {menuOpen && (
-          <div className="border-t border-white/10 bg-ink-900 px-2 pb-4 pt-2">
+          <div className="border-t border-black/10 bg-white px-2 pb-4 pt-2">
             {nav}
             <div className="mt-3 px-2">{actions}</div>
           </div>
@@ -135,22 +215,30 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       </header>
 
       {/* contenido */}
-      <div className="lg:pl-64">
+      <div
+        className={`transition-[padding] duration-300 ${collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}
+      >
         <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+          {storageFull && (
+            <div className="mb-6 border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+              Sin espacio en el navegador: los cambios no se guardarán al recargar. Borrá fotos o restablecé la demo.
+            </div>
+          )}
+
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="border border-brand-volt/40 bg-brand-volt/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-volt">
+              <span className="border border-brand-volt/60 bg-brand-volt/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-black">
                 Demo
-              </span>
-              <span className="text-[11px] text-white/35">
-                {dirty ? 'Cambios guardados en este navegador' : 'Catálogo original'}
               </span>
             </div>
             <div className="hidden lg:block">{actions}</div>
           </div>
 
           {section === 'resumen' && <Overview onNavigate={goTo} />}
+          {section === 'venta' && <PosPanel />}
           {section === 'productos' && <ProductsPanel />}
+          {section === 'descuentos' && <DiscountsPanel />}
+          {section === 'movimientos' && <SalesPanel />}
           {section === 'drops' && <DropsPanel />}
           {section === 'cajas' && <BoxesPanel />}
           {section === 'tarjetas' && <CardsPanel />}
@@ -160,7 +248,7 @@ export default function AdminDashboard({ session, onLogout }: AdminDashboardProp
       <Confirm
         open={resetOpen}
         title="Restablecer la demo"
-        message="Se descartan todos los cambios (productos, drops, cajas y tarjetas) y vuelve el catálogo original de Leozma."
+        message="Se descartan todos los cambios (productos, drops, cajas, tarjetas, códigos de descuento y ventas) y vuelve el catálogo original de Leozma."
         confirmLabel="Restablecer"
         onConfirm={() => {
           reset();

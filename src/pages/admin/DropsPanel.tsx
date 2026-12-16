@@ -6,9 +6,9 @@ import { useCatalog, type DropStatus } from '../../state/CatalogContext';
 import { Confirm, Field, Modal, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
 
 const STATUSES: { id: DropStatus; label: string; className: string }[] = [
-  { id: 'activo', label: 'Activo', className: 'bg-brand-volt/15 text-brand-volt' },
+  { id: 'activo', label: 'Activo', className: 'bg-brand-volt/20 text-black' },
   { id: 'proximo', label: 'Próximo', className: 'bg-brand-electric/15 text-brand-electric' },
-  { id: 'finalizado', label: 'Finalizado', className: 'bg-white/10 text-white/45' },
+  { id: 'finalizado', label: 'Finalizado', className: 'bg-black/5 text-black/50' },
 ];
 
 interface Draft {
@@ -90,7 +90,7 @@ export default function DropsPanel() {
       </SectionHeader>
 
       {drops.length > 0 ? (
-        <div className="divide-y divide-white/5 border border-white/10">
+        <div className="divide-y divide-black/5 border border-black/10 bg-white">
           {drops.map((name) => {
             const meta = dropMeta[name];
             const status = meta?.status ?? 'activo';
@@ -100,17 +100,17 @@ export default function DropsPanel() {
             const style = dropStyle(name);
 
             return (
-              <div key={name} className="flex flex-col gap-4 p-4 transition hover:bg-white/[0.03] sm:flex-row sm:items-center">
+              <div key={name} className="flex flex-col gap-4 p-4 transition hover:bg-black/[0.03] sm:flex-row sm:items-center">
                 <span className="h-9 w-9 shrink-0" style={{ backgroundColor: style.color }} aria-hidden="true" />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-white">{name}</p>
+                    <p className="truncate text-sm font-semibold text-black">{name}</p>
                     <span className={`px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] ${statusInfo.className}`}>
                       {statusInfo.label}
                     </span>
                   </div>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/40">
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-black/50">
                     <span className="inline-flex items-center gap-1.5">
                       <Layers className="h-3 w-3" /> {inDrop.length} prendas
                     </span>
@@ -134,7 +134,7 @@ export default function DropsPanel() {
                   <button
                     onClick={() => setToDelete(name)}
                     aria-label={`Eliminar ${name}`}
-                    className={`${btnIcon} hover:border-red-500/50 hover:text-red-400`}
+                    className={`${btnIcon} hover:border-red-500/50 hover:text-red-500`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -144,9 +144,9 @@ export default function DropsPanel() {
           })}
         </div>
       ) : (
-        <div className="border border-dashed border-white/15 px-6 py-14 text-center">
-          <p className="font-display text-xl">NO HAY DROPS</p>
-          <p className="mx-auto mt-3 max-w-sm text-sm text-white/45">Creá el primer drop para poder agrupar prendas.</p>
+        <div className="border border-dashed border-black/15 px-6 py-14 text-center">
+          <p className="font-display text-xl text-black">NO HAY DROPS</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-black/45">Creá el primer drop para poder agrupar prendas.</p>
           <button onClick={openNew} className={`${btnPrimary} mt-6`}>
             <Plus className="h-4 w-4" /> Nuevo drop
           </button>
@@ -198,7 +198,7 @@ export default function DropsPanel() {
               />
             </Field>
 
-            {error && <p className="border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">{error}</p>}
+            {error && <p className="border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-500">{error}</p>}
           </div>
         )}
       </Modal>

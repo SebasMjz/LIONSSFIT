@@ -15,8 +15,9 @@ export function useCart() {
 
   const add = useCallback((p: Product) => {
     setItems((prev) => {
+      if (p.stock <= 0) return prev;
       const found = prev.find((i) => i.id === p.id);
-      if (found) return prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i));
+      if (found) return prev.map((i) => (i.id === p.id ? { ...i, qty: Math.min(p.stock, i.qty + 1) } : i));
       return [...prev, { id: p.id, name: p.name, price: p.price, image: p.image, drop: p.drop, qty: 1 }];
     });
   }, []);

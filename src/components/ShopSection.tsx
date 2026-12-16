@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Filter, Grid2X2, List, Loader2, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { Ban, Check, ChevronDown, Filter, Grid2X2, List, Loader2, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { formatBs, type Category, type Gender, type Product } from '../data/catalog';
 import { BRAND_STYLES, DROP_STYLES, brandStyle, dropStyle } from '../data/theme';
 import { useCatalog } from '../state/CatalogContext';
@@ -365,6 +365,8 @@ export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (pro
             : filtered.map((product, index) => {
                 const style = brandStyle(product.brand);
                 const accent = DROP_STYLES[product.drop]?.color ?? style.color;
+                const soldOut = product.stock <= 0;
+                const lowStock = product.stock > 0 && product.stock <= 3;
                 return (
                   <div key={product.id} className="relative" style={{ animation: `riseIn 0.55s cubic-bezier(0.22,1,0.36,1) ${Math.min(index * 45, 360)}ms both` }}>
                     <button
@@ -385,10 +387,23 @@ export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (pro
                         <div className="absolute inset-x-0 bottom-0 translate-y-full bg-black px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[0.15em] text-white transition duration-300 group-hover:translate-y-0">
                           Ver prenda
                         </div>
-                        {product.tag && (
-                          <span className="absolute left-3 top-3 bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-widest">
-                            {product.tag}
-                          </span>
+                        {(product.tag || soldOut) && (
+                          <div
+                            className={`absolute z-10 flex flex-col items-start gap-2 ${
+                              grid === 'list' ? 'bottom-3 left-3' : 'left-3 top-3'
+                            }`}
+                          >
+                            {product.tag && (
+                              <span className="bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-widest">
+                                {product.tag}
+                              </span>
+                            )}
+                            {soldOut && (
+                              <span className="bg-red-50 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-red-500">
+                                AGOTADO
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         {product.model3d && (
@@ -412,23 +427,33 @@ export default function ShopSection({ onPreview, onQuickAdd }: { onPreview: (pro
                             </span>
                           )}
                         </p>
+                        {lowStock && (
+                          <p className="mt-1.5 inline-flex w-fit bg-amber-50 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-amber-600">
+                            Últimas {product.stock} unidades
+                          </p>
+                        )}
                       </div>
                     </button>
 
-                    {/* compra rápida: agrega al carrito sin entrar a la ficha */}
+                    {/* compra rápida: agrega al carrito sin entrar a la ficha (deshabilitada si no hay stock) */}
                     <button
                       type="button"
+                      disabled={soldOut}
                       onClick={(event) => {
                         onQuickAdd(product);
                         setJustAdded(product.id);
                         flyToCart(event.currentTarget.getBoundingClientRect(), event.currentTarget);
                       }}
-                      aria-label={`Agregar ${product.name} al carrito`}
-                      className={`absolute z-20 flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black shadow-[0_4px_14px_rgba(0,0,0,0.28)] transition hover:bg-black hover:text-white ${
-                        grid === 'list' ? 'left-[60px] top-3' : 'right-3 top-3'
-                      }`}
+                      aria-label={soldOut ? `${product.name} agotado` : `Agregar ${product.name} al carrito`}
+                      className={`absolute z-20 flex h-10 w-10 items-center justify-center rounded-full border transition ${
+                        soldOut
+                          ? 'cursor-not-allowed border-black/10 bg-black/5 text-black/25'
+                          : 'border-black/10 bg-white text-black shadow-[0_4px_14px_rgba(0,0,0,0.28)] hover:bg-black hover:text-white'
+                      } ${grid === 'list' ? 'left-[60px] top-3' : 'right-3 top-3'}`}
                     >
-                      {justAdded === product.id ? (
+                      {soldOut ? (
+                        <Ban className="h-4 w-4" />
+                      ) : justAdded === product.id ? (
                         <Check className="h-4 w-4" strokeWidth={3} />
                       ) : (
                         <Plus className="h-4 w-4" strokeWidth={2.5} />

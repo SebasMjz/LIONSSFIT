@@ -52,24 +52,24 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="grid min-h-screen bg-[#F4F5F7] lg:grid-cols-2">
       {/* panel de marca */}
-      <div className="lz-noise relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-ink-900 p-10 lg:flex">
-        <div className="absolute -right-24 top-1/4 h-72 w-72 rounded-full border-[28px] border-brand-volt/20" />
-        <div className="absolute -left-16 bottom-10 h-56 w-56 rounded-full border-[22px] border-brand-electric/25" />
+      <div className="lz-noise relative hidden flex-col justify-between overflow-hidden border-r border-black/10 bg-white p-10 lg:flex">
+        <div className="absolute -right-24 top-1/4 h-72 w-72 rounded-full border-[28px] border-brand-volt/50" />
+        <div className="absolute -left-16 bottom-10 h-56 w-56 rounded-full border-[22px] border-brand-electric/30" />
 
         <div className="relative">
           <img src={logoUrl} alt="LEOZMA" className="h-14 w-auto" />
         </div>
 
         <div className="relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-brand-volt">Panel de control</p>
-          <h1 className="mt-4 font-display text-6xl leading-[0.86] tracking-[-0.05em]">
-            MANEJÁ<br />TU TIENDA<span className="text-white/25">.</span>
+          <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-black/50">Panel de control</p>
+          <h1 className="mt-4 font-display text-6xl leading-[0.86] tracking-[-0.05em] text-black">
+            MANEJÁ<br />TU TIENDA<span className="text-black/25">.</span>
           </h1>
           <ul className="mt-8 space-y-3">
             {FEATURES.map((item) => (
-              <li key={item} className="flex items-start gap-3 text-sm text-white/55">
+              <li key={item} className="flex items-start gap-3 text-sm text-black/60">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 bg-brand-volt" />
                 {item}
               </li>
@@ -77,24 +77,24 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/30">
+        <p className="relative text-xs text-black/40">
           Demo para cliente · los cambios se guardan en este navegador
         </p>
       </div>
 
       {/* formulario */}
-      <div className="flex items-center justify-center bg-ink-950 px-6 py-14">
+      <div className="flex items-center justify-center bg-white px-6 py-14">
         <div className={`w-full max-w-sm ${shake ? 'lz-shake' : ''}`}>
           <img src={logoUrl} alt="LEOZMA" className="h-12 w-auto lg:hidden" />
 
-          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-white/40">Acceso restringido</p>
-          <h2 className="mt-3 font-display text-4xl leading-none tracking-[-0.04em]">ENTRAR AL PANEL</h2>
+          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-black/40">Acceso restringido</p>
+          <h2 className="mt-3 font-display text-4xl leading-none tracking-[-0.04em] text-black">ENTRAR AL PANEL</h2>
 
           <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
             <label className="block">
               <span className={labelCls}>Correo</span>
               <span className="relative block">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
                 <input
                   type="email"
                   autoComplete="username"
@@ -109,7 +109,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
             <label className="block">
               <span className={labelCls}>Contraseña</span>
               <span className="relative block">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -122,7 +122,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-white/35 transition hover:text-white"
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-black/35 transition hover:text-black"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -130,7 +130,7 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
             </label>
 
             {error && (
-              <p className="border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">{error}</p>
+              <p className="border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-500">{error}</p>
             )}
 
             <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
@@ -138,17 +138,21 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
               {!busy && <ArrowRight className="h-4 w-4" />}
             </button>
 
-            <button type="button" onClick={fillDemo} className="flex w-full items-center justify-center gap-2 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45 transition hover:text-brand-volt">
+            <button
+              type="button"
+              onClick={fillDemo}
+              className="flex w-full items-center justify-center gap-2 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-black/45 transition hover:text-black"
+            >
               <Sparkles className="h-3.5 w-3.5" /> Usar credenciales de demo
             </button>
           </form>
 
-          <div className="mt-8 border border-dashed border-white/15 bg-ink-900 p-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-volt">Demo sin backend</p>
-            <p className="mt-2 text-xs leading-relaxed text-white/45">
+          <div className="mt-8 border border-dashed border-black/20 bg-[#F4F5F7] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/50">Demo sin backend</p>
+            <p className="mt-2 text-xs leading-relaxed text-black/55">
               No hay autenticación real: cualquier correo y contraseña funcionan. Sugeridos:{' '}
-              <span className="text-white/70">{DEMO_CREDENTIALS.email}</span> /{' '}
-              <span className="text-white/70">{DEMO_CREDENTIALS.password}</span>
+              <span className="text-black">{DEMO_CREDENTIALS.email}</span> /{' '}
+              <span className="text-black">{DEMO_CREDENTIALS.password}</span>
             </p>
           </div>
         </div>
