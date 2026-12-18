@@ -53,7 +53,7 @@ export default function Footer() {
             >
               <Lock className="h-3 w-3" /> Iniciar sesión
             </a>
-            <a href="https://wa.me/59176355469" target="_blank" rel="noreferrer" className="transition hover:text-white">
+            <a href="https://wa.me/59167133347" target="_blank" rel="noreferrer" className="transition hover:text-white">
               WhatsApp
             </a>
           </div>

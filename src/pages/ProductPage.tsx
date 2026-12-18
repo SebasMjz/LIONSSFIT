@@ -249,7 +249,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             <div className="mt-8 border-t border-black/10 pt-6">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Selecciona tu talla</span>
-                <a href="https://wa.me/59176355469" target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs underline underline-offset-4">Consultar mi talla</a>
+                <a href="https://wa.me/59167133347" target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs underline underline-offset-4">Consultar mi talla</a>
               </div>
               <div className="mt-4 grid grid-cols-5 gap-2">
                 {SIZES.map((item) => (
@@ -352,7 +352,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             </dl>
 
             <a
-              href="https://wa.me/59176355469"
+              href="https://wa.me/59167133347"
               target="_blank"
               rel="noreferrer"
               className="mt-6 inline-flex items-center gap-3 border-b-2 border-black pb-2 text-xs font-bold uppercase tracking-[0.16em] transition hover:gap-5"

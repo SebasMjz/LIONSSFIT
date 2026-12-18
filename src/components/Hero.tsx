@@ -12,10 +12,10 @@ export default function Hero() {
             LIONSSFIT / ropa con identidad
           </p>
            <h1 className="mt-8 font-display text-[clamp(3rem,15vw,3.8rem)] leading-[0.85] tracking-[-0.07em] lg:text-[clamp(3.8rem,7.5vw,7.5rem)]">
-            <AnimatedText text="HECHO" className="block" /><AnimatedText text="PARA" className="block" delay={110} /><AnimatedText text="MOVERTE." className="block text-[#a96e56]" delay={200} />
+            <AnimatedText text="DREAM" className="block" /><AnimatedText text="BIG" className="block" delay={110} /><AnimatedText text="BABY." className="block text-[#a96e56]" delay={200} />
           </h1>
           <p className="mt-8 max-w-md text-base leading-relaxed text-[#4b5453] sm:text-lg">
-            Prendas para entrenar, salir y vivir a tu manera. Diseño LIONSSFIT con detalles que se sienten.
+            Prendas para entrenar, salir y vivir a tu manera. Diseños LIONSSFIT con detalles que se notan.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-5">
             <a href="/tienda" className="group inline-flex min-h-14 items-center gap-4 bg-[#20364a] px-6 text-xs font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#304e63]">

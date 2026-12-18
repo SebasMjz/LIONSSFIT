@@ -44,7 +44,7 @@ export default function StorePage({ onPreview, onQuickAdd }: { onPreview: (produ
           </div>
           <div className="flex flex-wrap gap-3">
             <a
-              href="https://wa.me/59176355469"
+              href="https://wa.me/59167133347"
               target="_blank"
               rel="noreferrer"
                className="inline-flex items-center gap-3 bg-white px-6 py-4 text-xs font-bold uppercase tracking-[0.18em] text-black transition hover:bg-zinc-300"
