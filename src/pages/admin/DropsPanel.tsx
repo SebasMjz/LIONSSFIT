@@ -6,8 +6,8 @@ import { useCatalog, type DropStatus } from '../../state/CatalogContext';
 import { Confirm, Field, Modal, SectionHeader, btnGhost, btnIcon, btnPrimary, fieldCls, useToast } from './ui';
 
 const STATUSES: { id: DropStatus; label: string; className: string }[] = [
-  { id: 'activo', label: 'Activo', className: 'bg-brand-volt/20 text-black' },
-  { id: 'proximo', label: 'Próximo', className: 'bg-brand-electric/15 text-brand-electric' },
+  { id: 'activo', label: 'Activo', className: 'bg-[#8E9A81]/25 text-[#55624A]' },
+  { id: 'proximo', label: 'Próximo', className: 'bg-[#20364A]/10 text-[#20364A]' },
   { id: 'finalizado', label: 'Finalizado', className: 'bg-black/5 text-black/50' },
 ];
 

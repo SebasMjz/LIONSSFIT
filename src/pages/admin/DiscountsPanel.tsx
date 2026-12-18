@@ -78,7 +78,7 @@ export default function DiscountsPanel() {
     do {
       let suffix = '';
       for (let i = 0; i < 6; i += 1) suffix += CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
-      candidate = `LEOZMA-${suffix}`;
+      candidate = `LIONSS-${suffix}`;
     } while (discountCodes.some((item) => item.code.toUpperCase() === candidate.toUpperCase()));
     setDraft((current) => (current ? { ...current, code: candidate } : current));
   };
@@ -151,7 +151,7 @@ export default function DiscountsPanel() {
         </button>}
       </SectionHeader>
 
-      <div className="mb-5 flex gap-2">
+      <div className="mb-5 flex flex-col gap-2 [&>button]:w-full sm:flex-row sm:[&>button]:w-auto">
         <button className={tab === 'offers' ? btnPrimary : btnGhost} onClick={() => setTab('offers')}>Productos en descuento</button>
         <button className={tab === 'codes' ? btnPrimary : btnGhost} onClick={() => setTab('codes')}>Códigos promocionales</button>
       </div>
@@ -184,7 +184,7 @@ export default function DiscountsPanel() {
             {filteredOfferProducts.map((product) => <label key={product.id} className="flex cursor-pointer items-center gap-3 p-2 hover:bg-black/5">
               <input type="checkbox" aria-label={`Seleccionar ${product.name}`} checked={selectedOfferIds.includes(product.id)}
                 onChange={(event) => setSelectedOfferIds((previous) => event.target.checked
-                  ? [...previous, product.id] : previous.filter((id) => id !== product.id))} className="h-4 w-4 shrink-0 accent-[#B9FF52]" />
+                   ? [...previous, product.id] : previous.filter((id) => id !== product.id))} className="h-4 w-4 shrink-0 accent-[#20364A]" />
               <img src={product.image} alt="" className="h-10 w-10 shrink-0 object-cover" />
               <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{product.name}</strong><span className="text-xs text-black/50">{product.brand} · {product.id} {product.offer ? '· ya tiene rebaja' : ''}</span></span>
               <span className="text-xs">{formatBs(product.basePrice ?? product.price)}</span>
@@ -206,7 +206,7 @@ export default function DiscountsPanel() {
             <article key={code.code} className={`${cardCls} flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4`}>
               <div className="flex items-center gap-3">
                 <span className="bg-black/5 px-2 py-1 font-mono text-sm font-bold text-black">{code.code}</span>
-                <Chip className={code.active ? 'bg-emerald-50 text-emerald-600' : 'bg-black/5 text-black/50'}>
+                <Chip className={code.active ? 'bg-[#8E9A81]/20 text-[#55624A]' : 'bg-black/5 text-black/50'}>
                   {code.active ? 'Activo' : 'Inactivo'}
                 </Chip>
               </div>
@@ -281,7 +281,7 @@ export default function DiscountsPanel() {
                   <input
                     value={draft.code}
                     onChange={(event) => set('code', event.target.value.toUpperCase().replace(/\s+/g, ''))}
-                    placeholder="LEOZMA-XXXXXX"
+                     placeholder="LIONSS-XXXXXX"
                     className={`${fieldCls} font-mono uppercase`}
                   />
                   <button type="button" onClick={generate} className={`${btnGhost} shrink-0`}>
@@ -339,11 +339,11 @@ export default function DiscountsPanel() {
                 type="checkbox"
                 checked={draft.active}
                 onChange={(event) => set('active', event.target.checked)}
-                className="h-4 w-4 accent-[#B9FF52]"
+                 className="h-4 w-4 accent-[#20364A]"
               />
               <span className="text-sm text-black/70">Activo (se puede usar en el POS y en la tienda)</span>
             </label>
-            <label className="flex cursor-pointer items-center gap-3 border border-black/10 bg-black/[0.03] px-4 py-3 sm:col-span-2"><input type="checkbox" checked={draft.allowOffers} onChange={(event) => set('allowOffers', event.target.checked)} className="h-4 w-4 accent-[#B9FF52]" /><span className="text-sm text-black/70">Permitir este código en pedidos con productos ya rebajados</span></label>
+             <label className="flex cursor-pointer items-center gap-3 border border-black/10 bg-black/[0.03] px-4 py-3 sm:col-span-2"><input type="checkbox" checked={draft.allowOffers} onChange={(event) => set('allowOffers', event.target.checked)} className="h-4 w-4 accent-[#20364A]" /><span className="text-sm text-black/70">Permitir este código en pedidos con productos ya rebajados</span></label>
 
             {error && <p className="bg-red-50 px-3 py-2.5 text-xs text-red-500 sm:col-span-2">{error}</p>}
           </div>

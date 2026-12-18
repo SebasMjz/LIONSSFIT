@@ -1,13 +1,13 @@
-# LEOZMA
+# LIONSSFIT
 
-Landing y catálogo de **LEOZMA** — ropa de entrenamiento (Gymshark, Dfyne) para Bolivia.
+Tienda de **LIONSSFIT**, marca de ropa de alta calidad con drops y estudio 3D. La web combina fotografías, blanco, tonos piedra y bloques carbón; el panel usa superficies cálidas, una barra lateral oscura y acentos azul profundo.
 
 ## Stack
 
 - [Vite](https://vitejs.dev/) + [React 18](https://react.dev/) + TypeScript
 - [Tailwind CSS](https://tailwindcss.com/)
 - [three.js](https://threejs.org/) para el studio 3D de prendas
-- Supabase (catálogo / drops)
+- Catálogo y drops de demostración guardados en `localStorage`
 
 ## Desarrollo
 
@@ -20,18 +20,15 @@ npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 ```
 
-## Iconos
+## Identidad
 
-Los favicons e iconos de la app se generan a partir del logo oficial
-(`src/img/logo.png`) con:
+El logo original está en `src/img/logo.png`. El wordmark transparente utilizado por la interfaz se genera con:
 
 ```bash
-node scripts/make-icons.mjs
+node scripts/make-wordmark.mjs
 ```
 
-Genera `public/favicon.ico`, `public/favicon-16x16.png`,
-`public/favicon-32x32.png`, `public/favicon-48x48.png`,
-`public/apple-touch-icon.png` y `public/icon-{192,512}.png`.
+Genera `src/img/wordmark.png`. El favicon actual es `public/favicon.svg`.
 
 ## Panel de control (demo)
 
@@ -42,9 +39,9 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
   | Local | `http://localhost:5173/admin` | `http://localhost:5173/panel` |
   | Producción (Vercel) | `https://<proyecto>.vercel.app/admin` | `https://<proyecto>.vercel.app/panel` |
 
-- Credenciales sugeridas: `admin@leozma.com` / `leozma2026`
+- Credenciales sugeridas: `admin@lionssfit.com` / `lionssfit2026`
   — en realidad **cualquier correo y contraseña funcionan**: no hay backend.
-- El panel es **tema claro** y tiene menú lateral retráctil. Secciones:
+- El panel combina **carbón, gris cálido y azul profundo** y tiene menú lateral retráctil. Secciones:
   - **Resumen**: ingresos de hoy, ganancia, ticket promedio, margen,
     productos más vendidos y pedidos por despachar.
   - **Ventas**: historial permanente por fecha, importe y canal; botón
@@ -88,8 +85,8 @@ Genera `public/favicon.ico`, `public/favicon-16x16.png`,
     abren en un modal para concentrarse en la operación.
   - **Ventas en móvil**: tocá una venta para ver el detalle; el menú de tres
     puntos ofrece Editar y Anular sin eliminar el historial.
-  - **Drops / Cajas sorpresa / Tarjetas de puntos**: como antes.
-- Todo se guarda en `localStorage` (`leozma:catalog:v1`) y se refleja en la
+   - **Drops**: administración de las colecciones de la marca.
+- Todo se guarda en `localStorage` (`lionssfit:catalog:v1`) y se refleja en la
   tienda pública al instante. **Restablecer** recupera el catálogo inicial;
   las ventas, pedidos y códigos no se borran.
 - **Datos de demostración:** precios de compra y stock iniciales son estimados;
@@ -107,5 +104,7 @@ descuento), `src/lib/images.ts` (compresión de fotos) y `src/pages/admin/*`.
 
 ## Deploy
 
-El repo está conectado a [Vercel](https://vercel.com); cada push a `main`
-genera y publica una nueva versión.
+Para publicar este repositorio en [Vercel](https://vercel.com), importa
+`SebasMjz/LIONSSFIT` y selecciona la rama `main`. Vercel detecta Vite:
+el comando de build es `npm run build` y el directorio de salida es `dist`.
+Una vez conectado, cada push a `main` publicará una nueva versión.

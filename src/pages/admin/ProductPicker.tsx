@@ -27,13 +27,13 @@ export default function ProductPicker({ products, onSelect, selectedId, excludeI
     <div className="mt-2 max-h-64 overflow-y-auto border border-black/10 bg-white">
       {filtered.map((product) => onToggle ? <label key={product.id} className="flex cursor-pointer items-center gap-3 border-b border-black/5 p-2 last:border-b-0 hover:bg-black/5">
         <input type="checkbox" aria-label={`Seleccionar ${product.name}`} checked={selectedIds?.includes(product.id) ?? false}
-          onChange={() => onToggle(product)} className="h-4 w-4 shrink-0 accent-[#B9FF52]" />
+          onChange={() => onToggle(product)} className="h-4 w-4 shrink-0 accent-[#20364A]" />
         <img src={product.image} alt="" className="h-10 w-10 shrink-0 object-cover" />
         <span className="min-w-0 flex-1"><strong className="block truncate text-sm">{product.name}</strong><span className="text-[11px] text-black/50">{product.brand} · {product.id} · {product.stock} disp.</span></span>
         <span className="shrink-0 text-xs font-semibold">{formatBs(product.basePrice ?? product.price)}</span>
       </label> : <button type="button" key={product.id} onClick={() => { onSelect(product); setQuery(''); }}
         aria-pressed={selectedId === product.id}
-        className={`flex w-full items-center gap-3 border-b border-black/5 p-2 text-left last:border-b-0 hover:bg-black/5 ${selectedId === product.id ? 'bg-brand-volt/20' : ''}`}>
+        className={`flex w-full items-center gap-3 border-b border-black/5 p-2 text-left last:border-b-0 hover:bg-black/5 ${selectedId === product.id ? 'bg-[#20364A]/10' : ''}`}>
         <img src={product.image} alt="" className="h-10 w-10 shrink-0 object-cover" />
         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{product.name}</span><span className="text-[11px] text-black/50">{product.id} · {product.brand} · {product.stock} disp.</span></span>
         <span className="shrink-0 text-xs font-semibold">{formatBs(product.price)}</span>

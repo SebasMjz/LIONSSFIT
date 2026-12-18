@@ -40,7 +40,7 @@ const PAGE_SIZE = 10;
 const blankProduct = (drop: string): Product => ({
   id: '',
   name: '',
-  brand: 'Gymshark',
+  brand: 'LIONSSFIT',
   drop,
   gender: 'hombre',
   category: 'hoodies',
@@ -64,10 +64,10 @@ function BlockTitle({ children }: { children: ReactNode }) {
 /** Chip de etiqueta: acento de marca con opacidad, texto negro sobre blanco. */
 const tagChip = (tag: string) =>
   tag.startsWith('-')
-    ? 'bg-brand-coral/25 text-black'
+    ? 'bg-[#B8755A]/20 text-[#7A4A38]'
     : tag === 'Top ventas'
-      ? 'bg-brand-volt/30 text-black'
-      : 'bg-brand-teal/20 text-black';
+      ? 'bg-[#20364A]/10 text-[#20364A]'
+      : 'bg-[#8E9A81]/25 text-[#55624A]';
 
 /** Estilos de los botones numerados de paginación. */
 const pageBtnCls =
@@ -263,7 +263,7 @@ export default function ProductsPanel() {
         </div>
         <div className="lg:w-56"><DropPicker drops={drops} value={dropFilter} onChange={setDropFilter} allLabel="Todos los drops" /></div>
         <select value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)} className={`${fieldCls} lg:w-52`}>
-          <option value="todas">Todas las marcas</option>
+           <option value="todas">Toda la marca</option>
           {BRAND_NAMES.map((brand) => (
             <option key={brand} value={brand}>{brand}</option>
           ))}
@@ -324,14 +324,14 @@ export default function ProductsPanel() {
                       ) : product.stock <= 3 ? (
                         <span
                           title={`${product.stock} unidades`}
-                          className="inline-flex items-center bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-amber-600"
+                          className="inline-flex items-center bg-[#B8755A]/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A4F3B]"
                         >
                           {product.stock} uds
                         </span>
                       ) : (
                         <span
                           title={`${product.stock} unidades`}
-                          className="inline-flex items-center bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600"
+                          className="inline-flex items-center bg-[#8E9A81]/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#55624A]"
                         >
                           {product.stock} uds
                         </span>
@@ -446,12 +446,12 @@ export default function ProductsPanel() {
 
               <div><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">Para quién</p><div className="flex gap-2">{GENDERS.map((item) =>
                 <button type="button" key={item.id} onClick={() => set('gender', item.id)} aria-pressed={draft.gender === item.id}
-                  className={`h-11 flex-1 border text-xs font-semibold ${draft.gender === item.id ? 'border-black bg-brand-volt' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
+                   className={`h-11 flex-1 border text-xs font-semibold ${draft.gender === item.id ? 'border-black bg-[#20364A] text-white' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
               )}</div></div>
 
               <div className="sm:col-span-2"><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">Categoría</p><div className="flex flex-wrap gap-2">{CATEGORIES.map((item) =>
                 <button type="button" key={item.id} onClick={() => set('category', item.id)} aria-pressed={draft.category === item.id}
-                  className={`h-9 border px-3 text-xs font-semibold ${draft.category === item.id ? 'border-black bg-brand-volt' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
+                   className={`h-9 border px-3 text-xs font-semibold ${draft.category === item.id ? 'border-black bg-[#20364A] text-white' : 'border-black/15 bg-white hover:border-black/40'}`}>{item.label}</button>,
               )}</div></div>
 
               <Field label="Etiqueta">
@@ -570,7 +570,7 @@ export default function ProductsPanel() {
                     <div key={`${src.slice(-40)}-${index}`} className="group relative aspect-[3/4] overflow-hidden border border-black/10 bg-black/5">
                       <img src={src} alt="" className="h-full w-full object-cover" />
                       {index === 0 && (
-                        <span className="absolute left-1 top-1 bg-brand-volt px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-ink-950">
+                         <span className="absolute left-1 top-1 bg-[#20364A] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-white">
                           Principal
                         </span>
                       )}

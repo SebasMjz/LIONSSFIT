@@ -3,33 +3,31 @@ import { X } from 'lucide-react';
 
 /**
  * Primitivas visuales del panel: botones, campos, modales y toasts.
- * Paleta clara (fondo blanco/gris) manteniendo los acentos de marca
- * (volt, electric, coral…) para el "juego de colores" de la tienda.
+ * Paleta LIONSSFIT: lino y piedra, carbón y azul profundo, con acentos
+ * apagados para distinguir datos sin competir con las prendas.
  *
- * Regla para los paneles: texto negro (principal) / black/60 (secundario) /
- * black/40 (terciario), fondos blancos, bordes black/10. Nada de text-white
- * ni bg-ink-* dentro del panel.
+ * Regla: texto oscuro en superficies claras y blanco en acentos sólidos.
  */
 
 export const btnPrimary =
-  'inline-flex h-11 items-center justify-center gap-2 bg-brand-volt px-5 text-xs font-bold uppercase tracking-[0.16em] text-ink-950 transition hover:bg-ink-950 hover:text-brand-volt disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex min-h-11 min-w-0 items-center justify-center gap-2 border border-[#20364a] !bg-[#20364a] px-4 text-center text-xs font-bold uppercase tracking-[0.12em] !text-white transition-colors hover:!bg-[#304e63] disabled:cursor-not-allowed disabled:!border-[#9caaaf] disabled:!bg-[#d8e0e2] disabled:!text-[#354952] sm:px-5 sm:tracking-[0.16em]';
 
 export const btnGhost =
-  'inline-flex h-11 items-center justify-center gap-2 border border-black/15 bg-white px-5 text-xs font-bold uppercase tracking-[0.16em] text-black/70 transition hover:border-black hover:text-black disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex h-11 items-center justify-center gap-2 border border-[#d2d0cb] bg-[#f8f7f4] px-5 text-xs font-bold uppercase tracking-[0.16em] text-[#303534] transition hover:border-brand-navy hover:text-brand-navy disabled:cursor-not-allowed disabled:opacity-40';
 
 export const btnDanger =
   'inline-flex h-9 items-center justify-center gap-2 border border-red-200 bg-white px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-red-500 transition hover:border-red-500 hover:bg-red-500 hover:text-white';
 
 export const btnIcon =
-  'inline-flex h-9 w-9 items-center justify-center border border-black/10 bg-white text-black/55 transition hover:border-black/30 hover:text-black';
+  'inline-flex h-9 w-9 items-center justify-center border border-[#d2d0cb] bg-[#f8f7f4] text-[#474d4d] transition hover:border-brand-navy hover:text-brand-navy';
 
 export const fieldCls =
-  'h-11 w-full border border-black/15 bg-white px-3 text-sm text-black outline-none transition placeholder:text-black/35 focus:border-black';
+  'h-11 w-full border border-[#d2d0cb] bg-[#fdfcf9] px-3 text-sm text-[#20282c] outline-none transition placeholder:text-black/45 focus:border-brand-navy';
 
 export const labelCls = 'mb-2 block text-[10px] font-bold uppercase tracking-[0.18em] text-black/45';
 
 /** Caja blanca estándar (tarjetas, tablas, bloques). */
-export const cardCls = 'border border-black/10 bg-white';
+export const cardCls = 'border border-[#dedbd5] bg-[#f9f8f5] shadow-[0_10px_30px_-28px_rgba(22,33,40,0.28)]';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -98,7 +96,7 @@ export function Modal({ open, title, onClose, children, footer, width = 'max-w-2
           </button>
         </div>
         <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
-        {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-4 py-3 sm:gap-3 sm:px-6 sm:py-4">{footer}</div>}
+        {footer && <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-black/10 px-4 py-3 [&>button]:w-full sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3 sm:px-6 sm:py-4 sm:[&>button]:w-auto">{footer}</div>}
       </div>
     </div>
   );
@@ -140,28 +138,30 @@ export function Confirm({ open, title, message, confirmLabel = 'Eliminar', onCon
 /** Cabecera estándar de cada sección del panel. */
 export function SectionHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mb-7 flex flex-col gap-4 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 border-b border-[#d1d1cb] pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-display text-3xl leading-none tracking-[-0.03em] text-black sm:text-4xl">{title}</h1>
+        <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-brand-slate">LIONSSFIT / Administración</p>
+        <h1 className="font-display text-3xl leading-none tracking-[-0.03em] text-[#20282c] sm:text-4xl">{title}</h1>
       </div>
-      {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
+      {children && <div className="flex w-full flex-wrap items-center gap-3 [&>button]:w-full sm:w-auto sm:[&>button]:w-auto">{children}</div>}
     </div>
   );
 }
 
 /**
- * Caja de estadística del resumen: número en negro + barra de acento de color
- * (los acentos de marca no tienen contraste suficiente como texto sobre blanco).
+ * Estadística editorial: línea de acento apagada, número protagonista y
+ * superficie cálida para separar métricas del fondo.
  */
-export function Stat({ label, value, hint, accent = '#B9FF52' }: { label: string; value: string; hint?: string; accent?: string }) {
+export function Stat({ label, value, hint, accent = '#20364A', featured = false }: { label: string; value: string; hint?: string; accent?: string; featured?: boolean }) {
   return (
-    <div className="border border-black/10 bg-white p-5">
+    <div className={`relative overflow-hidden border p-5 shadow-[0_10px_30px_-28px_rgba(22,33,40,0.28)] ${featured ? 'border-[#20364a] bg-[#20364a] text-white' : 'border-[#dedbd5] bg-[#f9f8f5] text-[#20282c]'}`}>
+      <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: accent }} aria-hidden="true" />
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">{label}</p>
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} aria-hidden="true" />
+        <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${featured ? 'text-white/75' : 'text-[#5f6564]'}`}>{label}</p>
+        <span className="h-1 w-8 shrink-0" style={{ backgroundColor: accent }} aria-hidden="true" />
       </div>
-      <p className="mt-3 font-display text-3xl leading-none text-black">{value}</p>
-      {hint && <p className="mt-2 text-xs text-black/45">{hint}</p>}
+      <p className="mt-4 font-display text-3xl leading-none">{value}</p>
+      {hint && <p className={`mt-3 text-xs leading-relaxed ${featured ? 'text-white/70' : 'text-[#626967]'}`}>{hint}</p>}
     </div>
   );
 }

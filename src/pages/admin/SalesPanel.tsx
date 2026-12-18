@@ -93,7 +93,7 @@ export default function SalesPanel({ onNewSale }: { onNewSale: () => void }) {
       <div className="mb-4 flex flex-wrap gap-2">
         {PERIODS.map((item) => (
            <button key={item.id} onClick={() => { setPeriod(item.id); setPage(1); }} aria-pressed={period === item.id}
-            className={`h-9 border px-3 text-[10px] font-bold uppercase tracking-widest ${period === item.id ? 'border-black bg-black text-brand-volt' : 'border-black/15 bg-white text-black/60'}`}>{item.label}</button>
+             className={`h-9 border px-3 text-[10px] font-bold uppercase tracking-widest ${period === item.id ? 'border-[#20364A] bg-[#20364A] text-white' : 'border-black/15 bg-white text-black/60'}`}>{item.label}</button>
         ))}
         <div className="relative min-w-0 basis-full sm:min-w-[180px] sm:flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-black/35" />
@@ -112,7 +112,7 @@ export default function SalesPanel({ onNewSale }: { onNewSale: () => void }) {
                     <p className="truncate text-sm font-semibold">{sale.items.map((item) => `${item.qty}× ${item.name}`).join(' · ')}</p>
                      <p className="mt-1 text-[11px] text-black/50">{sale.consignmentId ? 'Consignación · cobro separado' : `${CHANNEL_LABELS[sale.channel]} · ${PAYMENT_LABELS[sale.payment]}`} {sale.discountCode ? `· ${sale.discountCode}` : ''}</p>
                   </div>
-                  <span className={`px-2 py-1 text-[10px] font-bold uppercase ${sale.status === 'anulada' ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{sale.status === 'anulada' ? 'Anulada' : 'Cobrada'}</span>
+                  <span className={`px-2 py-1 text-[10px] font-bold uppercase ${sale.status === 'anulada' ? 'bg-red-100 text-red-700' : 'bg-[#8E9A81]/20 text-[#55624A]'}`}>{sale.status === 'anulada' ? 'Anulada' : 'Cobrada'}</span>
                   <div className="min-w-[115px] text-right"><p className={`text-sm font-bold ${sale.status === 'anulada' ? 'text-black/40 line-through' : ''}`}>{formatBs(sale.total)}</p><p className="text-[11px] text-black/45">Ganancia {formatBs(sale.profit)}</p></div>
                    <div className="hidden gap-1 sm:flex" onClick={(event) => event.stopPropagation()}>
                      {sale.status !== 'anulada' && !sale.consignmentId && <>
@@ -141,7 +141,7 @@ export default function SalesPanel({ onNewSale }: { onNewSale: () => void }) {
       <Modal open={current !== null} onClose={close} title={`VENTA ${current?.id.toUpperCase() ?? ''}`} width="max-w-3xl"
         footer={<><button onClick={close} className={btnGhost}>Cerrar</button>{editing && <button onClick={save} className={btnPrimary}>Guardar ajuste</button>}</>}>
         {current && <div className="space-y-4">
-           <div className="flex flex-wrap gap-2 text-xs"><span className="bg-black/5 px-2 py-1">{current.consignmentId ? 'Consignación · pagos en Movimientos de stock' : PAYMENT_LABELS[current.payment]}</span><span className={current.status === 'anulada' ? 'bg-red-50 px-2 py-1 text-red-600' : 'bg-emerald-50 px-2 py-1 text-emerald-700'}>{current.status === 'anulada' ? 'Anulada' : current.consignmentId ? 'Confirmada' : 'Cobrada'}</span>{current.orderStatus && <span className="bg-brand-electric/10 px-2 py-1">Pedido: {current.orderStatus.replace('_', ' ')}</span>}</div>
+           <div className="flex flex-wrap gap-2 text-xs"><span className="bg-black/5 px-2 py-1">{current.consignmentId ? 'Consignación · pagos en Movimientos de stock' : PAYMENT_LABELS[current.payment]}</span><span className={current.status === 'anulada' ? 'bg-red-50 px-2 py-1 text-red-600' : 'bg-[#8E9A81]/20 px-2 py-1 text-[#55624A]'}>{current.status === 'anulada' ? 'Anulada' : current.consignmentId ? 'Confirmada' : 'Cobrada'}</span>{current.orderStatus && <span className="bg-[#20364A]/10 px-2 py-1 text-[#20364A]">Pedido: {current.orderStatus.replace('_', ' ')}</span>}</div>
           <div className="space-y-3">
             {items.map((item, index) => (
               <div key={`${item.productId}-${index}`} className="grid items-end gap-2 border-b border-black/10 pb-3 sm:grid-cols-[1fr_95px_120px_auto]">

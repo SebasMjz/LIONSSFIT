@@ -1,103 +1,101 @@
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { formatBs, type Product } from '../data/catalog';
-import { brandStyle, productAccent } from '../data/theme';
 import { useCatalog } from '../state/CatalogContext';
 import SmartImage from './SmartImage';
 import Reveal from './Reveal';
+import AnimatedText from './AnimatedText';
 
-/**
- * NOVEDADES del home: unas cuantas prendas nuevas y el botón "VER MÁS"
- * que redirige a la vista completa de novedades (misma pestaña, vista aparte).
- */
 export default function NovedadesSection({ onPreview }: { onPreview: (product: Product) => void }) {
   const { products } = useCatalog();
-  const fresh = products.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').slice(0, 6);
-  const rest = products.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas').length - fresh.length;
+  const tagged = products.filter((product) => product.tag === 'Nuevo' || product.tag === 'Top ventas');
+  const fresh = tagged.slice(0, 5);
+  const featured = fresh[0];
 
   return (
-    <section id="novedades" className="relative overflow-hidden bg-white py-20 text-black sm:py-28">
+    <section id="novedades" className="scroll-mt-16 bg-[#f8f7f3] py-20 text-[#20282c] sm:py-28">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <Reveal>
-          <div className="flex flex-col justify-between gap-8 border-b border-black/15 pb-8 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-7 border-b border-[#d8d5ce] pb-8 sm:flex-row sm:items-end">
             <div>
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.34em] text-black/55">
-                <Sparkles className="h-3.5 w-3.5" /> Acaba de llegar
-              </p>
-              <h2 className="mt-3 font-display text-5xl leading-none tracking-[-0.06em] sm:text-7xl">
-                NOVEDADES<span className="text-black/25">.</span>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#9b6752]">La selección / LIONSSFIT</p>
+              <h2 className="mt-4 font-display text-4xl leading-[0.94] tracking-[-0.06em] sm:text-6xl">
+                <AnimatedText text="RECIÉN LLEGADAS" /><AnimatedText text="." className="text-[#b8755a]" delay={250} />
               </h2>
             </div>
-            <div className="max-w-xs">
-              <p className="text-sm leading-relaxed text-black/60">
-                Las piezas más recientes de los drops activos. Mirá, girá y decidí a tu ritmo.
-              </p>
-            </div>
+            <p className="max-w-xs text-sm leading-relaxed text-[#58615e]">
+              Nuevas piezas, misma esencia. Encontrá la que se mueve con vos.
+            </p>
           </div>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-6">
-          {fresh.map((product, index) => {
-            const accent = productAccent(product);
-            const style = brandStyle(product.brand);
-            return (
-              <Reveal key={product.id} delay={index * 70}>
-                <button onClick={() => onPreview(product)} className="group block w-full text-left">
-                  <div className="relative aspect-[0.76] overflow-hidden bg-[#f1f1ef]">
-                    <span className="absolute inset-x-0 top-0 z-10 h-1.5" style={{ backgroundColor: accent }} aria-hidden="true" />
-                    <SmartImage
-                      src={product.image}
-                      alt={product.name}
-                      placeholder={accent}
-                      className="absolute inset-0 h-full w-full"
-                      imgClassName="grayscale-[0.14] transition duration-700 group-hover:scale-105 group-hover:grayscale-0"
-                    />
-                    <span className="absolute bottom-2 left-2 bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-black/70">
-                      {product.drop.replace('Drop ', '')}
+        {featured && (
+          <div className="mt-8 grid gap-5 lg:grid-cols-[1.05fr_1fr] lg:gap-7">
+            <Reveal>
+              <button onClick={() => onPreview(featured)} className="group relative block h-full min-h-[480px] w-full overflow-hidden bg-[#c5bfb3] text-left text-white sm:min-h-[590px]">
+                <SmartImage
+                  src={featured.image}
+                  alt={featured.name}
+                  placeholder="#c5bfb3"
+                  className="absolute inset-0 h-full w-full"
+                  imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" aria-hidden="true" />
+                <span className="absolute left-5 top-5 bg-[#f8f7f3] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#20282c] sm:left-7 sm:top-7">
+                  {featured.tag ?? 'Destacada'}
+                </span>
+                <span className="absolute inset-x-6 bottom-7 sm:inset-x-8 sm:bottom-9">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.28em] text-white/80">{featured.drop} / LIONSSFIT</span>
+                  <span className="mt-3 flex items-end justify-between gap-4">
+                    <span>
+                      <span className="block font-display text-3xl leading-none sm:text-4xl">{featured.name.toUpperCase()}</span>
+                      <span className="mt-3 block text-sm font-semibold">{formatBs(featured.price)}</span>
                     </span>
-                    <span
-                      className="absolute left-2 top-2 px-2 py-1 text-[9px] font-bold uppercase tracking-widest"
-                      style={{ backgroundColor: '#ffffff', color: '#0A0A0B' }}
-                    >
-                      {product.tag}
-                    </span>
-                    <span
-                      className="absolute bottom-2 right-2 flex h-8 w-8 translate-y-2 items-center justify-center rounded-full opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
-                      style={{ backgroundColor: style.color }}
-                    >
-                      <ArrowRight className="h-4 w-4 text-black" />
-                    </span>
-                  </div>
-                  <div className="pt-3">
-                    <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-black/45">
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: style.color }} />
-                      {product.brand}
-                    </div>
-                    <h3 className="mt-1.5 truncate text-[13px] font-semibold leading-tight">{product.name}</h3>
-                    <p className="mt-1 font-display text-[15px]">{formatBs(product.price)}</p>
-                  </div>
-                </button>
-              </Reveal>
-            );
-          })}
-        </div>
+                    <ArrowUpRight className="h-7 w-7 shrink-0 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                  </span>
+                </span>
+              </button>
+            </Reveal>
 
-        {/* Botón VER MÁS -> redirige a la vista de novedades */}
-        <Reveal delay={120}>
-          <div className="mt-12 flex flex-col items-center justify-between gap-5 border-t border-black/10 pt-8 sm:flex-row">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-black/45">
-              Mostrando {fresh.length} de {fresh.length + Math.max(rest, 0) + 4} piezas nuevas
-            </p>
-            <a
-              href="/novedades"
-              className="group relative inline-flex items-center gap-4 overflow-hidden bg-black px-8 py-5 text-xs font-bold uppercase tracking-[0.2em] text-white transition hover:text-black"
-            >
-              <span
-                className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                style={{ backgroundColor: '#B9FF52' }}
-                aria-hidden="true"
-              />
-              <span className="relative">Ver más novedades</span>
-              <ArrowRight className="relative h-4 w-4 transition group-hover:translate-x-1.5" />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 lg:gap-y-5">
+              {fresh.slice(1).map((product, index) => (
+                <Reveal key={product.id} delay={index * 70}>
+                  <button onClick={() => onPreview(product)} className="group block w-full text-left">
+                    <div className="relative aspect-[0.89] overflow-hidden bg-[#e6e3dc]">
+                      <SmartImage
+                        src={product.image}
+                        alt={product.name}
+                        placeholder="#e6e3dc"
+                        className="absolute inset-0 h-full w-full"
+                        imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                      />
+                      {product.tag && (
+                        <span className="absolute left-2 top-2 bg-[#f8f7f3] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.13em] text-[#20282c] sm:left-3 sm:top-3">
+                          {product.tag}
+                        </span>
+                      )}
+                      <span className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center bg-[#f8f7f3] text-[#20282c] transition-colors group-hover:bg-[#20364a] group-hover:text-white">
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#66706d]">{product.category}</p>
+                        <h3 className="mt-1 truncate text-sm font-semibold">{product.name}</h3>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold sm:text-sm">{formatBs(product.price)}</span>
+                    </div>
+                  </button>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <Reveal>
+          <div className="mt-10 flex flex-col items-start justify-between gap-5 border-t border-[#d8d5ce] pt-7 sm:flex-row sm:items-center">
+            <p className="text-xs text-[#59625f]">{tagged.length} prendas destacadas de la colección</p>
+            <a href="/novedades" className="group inline-flex items-center gap-3 border-b border-[#20282c] pb-2 text-xs font-bold uppercase tracking-[0.17em] transition hover:gap-5">
+              Ver todas las novedades <ArrowRight className="h-4 w-4" />
             </a>
           </div>
         </Reveal>

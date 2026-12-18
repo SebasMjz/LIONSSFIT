@@ -66,7 +66,7 @@ export default function StockMovementsPanel() {
         if (type !== id) setLines([]);
         setType(id as StockMovement['type']);
       }}
-        className={`min-h-20 border px-5 py-4 text-left font-semibold ${type === id ? 'border-black bg-brand-volt/25' : 'border-black/15 bg-white hover:border-black/40'}`}>{label}</button>)}</div></div>}
+        className={`min-h-20 border px-5 py-4 text-left font-semibold ${type === id ? 'border-black bg-[#20364A]/10' : 'border-black/15 bg-white hover:border-black/40'}`}>{label}</button>)}</div></div>}
      {step === 1 && <div className="space-y-3">
        <ProductPicker products={type === 'entrada' ? products : products.filter((entry) => entry.stock > 0)}
          selectedIds={lines.map((line) => line.productId)} onToggle={toggleProduct} onSelect={toggleProduct} label="Productos para el movimiento" />
@@ -106,7 +106,7 @@ export default function StockMovementsPanel() {
          {type === 'entrada' && ` · Costo ${formatBs(lines.reduce((sum, line) => sum + (Number(line.qty) || 0) * (Number(line.cost) || 0), 0))}`}</p>
        <Field label="Nota / referencia"><input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Opcional" className={fieldCls} /></Field>
        <label className="flex cursor-pointer items-start gap-3 border border-black/15 bg-black/[0.03] p-3 text-sm">
-         <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#B9FF52]" />
+          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#20364A]" />
          Confirmo que revisé las cantidades{type === 'entrada' ? ', costos y precios' : ''} de este movimiento.
        </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

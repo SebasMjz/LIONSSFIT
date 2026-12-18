@@ -1,4 +1,4 @@
-import logoUrl from '../img/logo.png';
+import logoUrl from '../img/wordmark.png';
 
 interface LoadingScreenProps {
   /** La App lo deja montado y solo cambia esta bandera: así el cierre hace fade en vez de cortar de golpe. */
@@ -17,7 +17,7 @@ export default function LoadingScreen({ open = true }: LoadingScreenProps) {
       }`}
       aria-hidden={!open}
     >
-      <img src={logoUrl} alt="Leozma" className="lz-fade h-16 w-auto sm:h-20" />
+       <img src={logoUrl} alt="LIONSSFIT" className="lz-fade w-64 sm:w-72" />
     </div>
   );
 }

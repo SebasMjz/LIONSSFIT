@@ -2,20 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   DROPS,
   DISCOUNT_CODES,
-  POINTS_CARDS,
   PRODUCTS,
   SALES,
-  SURPRISE_BOXES,
   formatBs,
   withInventory,
   type DiscountCode,
-  type PointsCard,
   type Product,
   type Sale,
   type SaleChannel,
   type PaymentMethod,
   type OrderStatus,
-  type SurpriseBox,
   type StockLot,
   type StockMovement,
   type StockMovementLine,
@@ -44,8 +40,6 @@ export interface CatalogData {
   products: Product[];
   drops: string[];
   dropMeta: Record<string, DropMeta>;
-  boxes: SurpriseBox[];
-  cards: PointsCard[];
   discountCodes: DiscountCode[];
   sales: Sale[];
   lots: StockLot[];
@@ -57,13 +51,10 @@ const SEED: CatalogData = {
   products: PRODUCTS,
   drops: [...DROPS],
   dropMeta: {
-    'Drop 04: Volt Season': { status: 'activo', date: '2026-12-01' },
-    'Drop 03: Iron Mind': { status: 'finalizado', date: '2026-10-15' },
-    'Drop 02: Street Lift': { status: 'finalizado', date: '2026-08-20' },
-    'Legacy Sale': { status: 'activo', date: '2026-11-11' },
+    'Drop 01: Essentials': { status: 'activo', date: '2026-12-01' },
+    'Drop 02: After Hours': { status: 'activo', date: '2026-12-10' },
+    'Drop 03: Studio': { status: 'activo', date: '2026-12-17' },
   },
-  boxes: SURPRISE_BOXES,
-  cards: POINTS_CARDS,
   discountCodes: DISCOUNT_CODES,
   sales: SALES,
   lots: initialLots(PRODUCTS),
@@ -71,7 +62,7 @@ const SEED: CatalogData = {
   consignments: [],
 };
 
-const STORAGE_KEY = 'leozma:catalog:v1';
+const STORAGE_KEY = 'lionssfit:catalog:v1';
 
 function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
@@ -83,7 +74,7 @@ function load(): CatalogData {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return SEED;
     const parsed = JSON.parse(raw) as Partial<CatalogData>;
-    if (!isList(parsed.products) || !isList(parsed.drops) || !isList(parsed.boxes) || !isList(parsed.cards)) {
+    if (!isList(parsed.products) || !isList(parsed.drops)) {
       return SEED;
     }
     return {
@@ -91,8 +82,6 @@ function load(): CatalogData {
       products: (parsed.products as Product[]).map(withInventory),
       drops: parsed.drops as string[],
       dropMeta: (parsed.dropMeta as Record<string, DropMeta>) ?? SEED.dropMeta,
-      boxes: parsed.boxes as SurpriseBox[],
-      cards: parsed.cards as PointsCard[],
       discountCodes: isList(parsed.discountCodes) ? (parsed.discountCodes as DiscountCode[]) : SEED.discountCodes,
       sales: isList(parsed.sales) ? (parsed.sales as Sale[]) : SEED.sales,
       lots: isList(parsed.lots) ? parsed.lots as StockLot[] : initialLots((parsed.products as Product[]).map(withInventory)),
@@ -125,10 +114,6 @@ interface CatalogContextValue extends CatalogData {
   setDropMeta: (name: string, meta: DropMeta) => void;
   /** Las prendas del drop eliminado pasan al primer drop que quede. */
   removeDrop: (name: string) => number;
-  saveBox: (box: SurpriseBox) => void;
-  removeBox: (id: string) => void;
-  saveCard: (card: PointsCard) => void;
-  removeCard: (id: string) => void;
   saveDiscountCode: (code: DiscountCode) => void;
   removeDiscountCode: (code: string) => void;
   saveOffer: (id: string, offer?: Product['offer']) => void;
@@ -166,8 +151,6 @@ interface CatalogContextValue extends CatalogData {
   unarchiveOrder: (id: string) => void;
   reset: () => void;
   nextProductId: () => string;
-  nextBoxId: () => string;
-  nextCardId: () => string;
 }
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -258,28 +241,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       return { ...prev, drops, dropMeta, products };
     });
     return moved;
-  }, []);
-
-  const saveBox = useCallback((box: SurpriseBox) => {
-    setData((prev) => {
-      const exists = prev.boxes.some((item) => item.id === box.id);
-      return { ...prev, boxes: exists ? prev.boxes.map((item) => (item.id === box.id ? box : item)) : [...prev.boxes, box] };
-    });
-  }, []);
-
-  const removeBox = useCallback((id: string) => {
-    setData((prev) => ({ ...prev, boxes: prev.boxes.filter((item) => item.id !== id) }));
-  }, []);
-
-  const saveCard = useCallback((card: PointsCard) => {
-    setData((prev) => {
-      const exists = prev.cards.some((item) => item.id === card.id);
-      return { ...prev, cards: exists ? prev.cards.map((item) => (item.id === card.id ? card : item)) : [...prev.cards, card] };
-    });
-  }, []);
-
-  const removeCard = useCallback((id: string) => {
-    setData((prev) => ({ ...prev, cards: prev.cards.filter((item) => item.id !== id) }));
   }, []);
 
   const saveDiscountCode = useCallback((code: DiscountCode) => {
@@ -671,10 +632,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       renameDrop,
       setDropMeta,
       removeDrop,
-      saveBox,
-      removeBox,
-      saveCard,
-      removeCard,
       saveDiscountCode,
       removeDiscountCode,
       saveOffer,
@@ -692,8 +649,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       unarchiveOrder,
       reset,
       nextProductId: () => nextId('p', data.products),
-      nextBoxId: () => nextId('b', data.boxes),
-      nextCardId: () => nextId('c', data.cards),
     }),
     [
       data,
@@ -704,10 +659,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       renameDrop,
       setDropMeta,
       removeDrop,
-      saveBox,
-      removeBox,
-      saveCard,
-      removeCard,
       saveDiscountCode,
       removeDiscountCode,
       saveOffer,

@@ -21,8 +21,6 @@ export interface CheckoutSummary {
   discount: number;
   discountCode?: string;
   total: number;
-  /** Puntos ganados: se calculan sobre el total con descuento. */
-  points: number;
   payment: PaymentMethod;
 }
 
@@ -100,7 +98,6 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
       discount: discountAmount,
       discountCode: discount ? discount.code.code : undefined,
       total,
-      points: Math.round(total),
       payment,
     });
   };
@@ -140,9 +137,9 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
                       <div className="mt-0.5 flex flex-wrap items-center gap-2">
                         <p className="text-sm font-bold">{formatBs(item.price)}</p>
                         {soldOut ? (
-                          <span className="bg-red-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-red-500">Agotado</span>
+                           <span className="bg-black px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">Agotado</span>
                         ) : stock <= 3 ? (
-                          <span className="bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-amber-600">Últimas {stock}</span>
+                           <span className="border border-black/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-black/70">Últimas {stock}</span>
                         ) : null}
                       </div>
                       <div className="mt-auto flex items-center justify-between">
@@ -185,7 +182,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
             </div>
 
             {discount && (
-              <div className="mt-1 flex items-center justify-between text-sm font-semibold text-emerald-600">
+               <div className="mt-1 flex items-center justify-between text-sm font-semibold text-black">
                 <span className="flex items-center gap-1.5">
                   <Ticket className="h-3.5 w-3.5" /> Descuento ({discount.code.code})
                 </span>
@@ -198,7 +195,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
               </div>
             )}
             {appliedCode && discountResult && !discountResult.ok && (
-              <p role="alert" className="mt-2 text-xs font-semibold text-red-500">
+               <p role="alert" className="mt-2 border-l-2 border-black bg-black/5 p-2 text-xs font-semibold text-black">
                 {discountResult.error} Quitá el código o ingresá otro.
               </p>
             )}
@@ -224,7 +221,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') applyCode();
                   }}
-                  placeholder="Ej: LEOZMA10"
+                   placeholder="Ej: LIONSS10"
                   autoComplete="off"
                   className="h-11 min-w-0 flex-1 border border-black/15 px-3 text-sm font-semibold uppercase outline-none transition focus:border-black"
                 />
@@ -235,7 +232,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
                   Aplicar
                 </button>
               </div>
-              {error && <p className="mt-2 text-xs font-semibold text-red-500">{error}</p>}
+               {error && <p className="mt-2 border-l-2 border-black bg-black/5 p-2 text-xs font-semibold text-black">{error}</p>}
             </div>
 
             <div className="mt-3 flex items-center justify-between border-t border-black/10 pt-3">
@@ -247,7 +244,7 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {(['qr', 'tarjeta'] as const).map((method) => (
                   <button key={method} type="button" onClick={() => setPayment(method)} aria-pressed={payment === method}
-                    className={`h-10 border text-xs font-bold uppercase ${payment === method ? 'border-black bg-brand-volt text-black' : 'border-black/15 bg-white text-black/55'}`}>
+                     className={`h-10 border text-xs font-bold uppercase ${payment === method ? 'border-black bg-black text-white' : 'border-black/15 bg-white text-black/55'}`}>
                     {method === 'qr' ? 'QR' : 'Tarjeta'}
                   </button>
                 ))}
@@ -256,10 +253,10 @@ export default function CartDrawer({ open, items, onClose, onUpdateQty, onRemove
             </fieldset>
 
             {checkoutError && (
-              <p role="alert" className="mt-3 bg-red-50 p-2.5 text-xs font-semibold text-red-500">{checkoutError}</p>
+               <p role="alert" className="mt-3 border-l-2 border-black bg-black/5 p-2.5 text-xs font-semibold text-black">{checkoutError}</p>
             )}
             {overStock && (
-              <p className="mt-3 bg-red-50 p-2.5 text-xs font-semibold text-red-500">
+               <p className="mt-3 border-l-2 border-black bg-black/5 p-2.5 text-xs font-semibold text-black">
                 Hay prendas en el carrito por encima del stock disponible. Ajustá las cantidades para continuar.
               </p>
             )}

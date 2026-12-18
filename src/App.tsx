@@ -3,10 +3,8 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer, { type CheckoutSummary } from './components/CartDrawer';
 import Checkout from './components/Checkout';
-import BoxModal from './components/BoxModal';
 import LoadingScreen from './components/LoadingScreen';
 import PageSkeleton from './components/PageSkeleton';
-import { animate } from './lib/animate';
 import { useCart } from './hooks/useCart';
 import { navigate, normalizeRoute, productRoute, productIdFromRoute, useLinkInterceptor, useRoutePath } from './lib/router';
 import { type Product } from './data/catalog';
@@ -39,12 +37,9 @@ function RouteFallback({ label, onBusy }: { label: string; onBusy: (busy: boolea
   return <PageSkeleton label={label} />;
 }
 
-/** Confirmación abierta: un pedido de la tienda o la compra de una tarjeta de puntos. */
-type CheckoutState = { mode: 'pedido'; summary: CheckoutSummary } | { mode: 'tarjeta'; total: number; points: number };
-
 export default function App() {
   const cart = useCart();
-  const { cards, products, registerSale } = useCatalog();
+  const { products, registerSale } = useCatalog();
   const pathname = useRoutePath();
   const route = normalizeRoute(pathname);
 
@@ -52,9 +47,8 @@ export default function App() {
   const [transitioning, setTransitioning] = useState(false);
   const [routeBusy, setRouteBusy] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkout, setCheckout] = useState<CheckoutState | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutSummary | null>(null);
   const [checkoutError, setCheckoutError] = useState('');
-  const [box, setBox] = useState<{ price: number; name: string } | null>(null);
 
   const firstRoute = useRef(true);
   const busy = transitioning || routeBusy;
@@ -83,11 +77,11 @@ export default function App() {
   }, [route]);
 
   useEffect(() => {
-    document.body.style.overflow = cartOpen || checkout || box ? 'hidden' : '';
+    document.body.style.overflow = cartOpen || checkout ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [cartOpen, checkout, box]);
+  }, [cartOpen, checkout]);
 
   // stock real de una prenda según el catálogo vivo (no el que traía el item)
   const stockOf = (product: Product) => products.find((item) => item.id === product.id)?.stock ?? 0;
@@ -135,21 +129,12 @@ export default function App() {
         discountCode: summary.discountCode,
       });
       setCheckoutError('');
-      setCheckout({ mode: 'pedido', summary: { ...summary, discount: sale.discount, total: sale.total, points: Math.round(sale.total) } });
+      setCheckout({ ...summary, discount: sale.discount, total: sale.total });
       cart.clear();
       setCartOpen(false);
-      animate('lz-confetti', { burst: true, zIndex: 95 });
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : 'No se pudo registrar el pedido.');
     }
-  };
-
-  const handleBuyCard = (cardId: string) => {
-    const card = cards.find((item) => item.id === cardId);
-    if (!card) return;
-    // compra de tarjeta de puntos: no es una venta de prendas, no se registra
-    setCheckout({ mode: 'tarjeta', total: card.price, points: card.points });
-    animate('lz-confetti', { burst: true, zIndex: 95 });
   };
 
   if (isAdminRoute) {
@@ -163,12 +148,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white font-body text-black antialiased">
+    <div className="min-h-screen bg-white font-body text-[#171719] antialiased">
       {/* barra de progreso entre vistas */}
       {busy && (
         <div
           key={`progress-${route}`}
-          className="fixed inset-x-0 top-0 z-[70] h-[3px] origin-left bg-gradient-to-r from-brand-volt via-brand-electric to-brand-coral"
+          className="fixed inset-x-0 top-0 z-[70] h-[3px] origin-left bg-white"
           style={{ animation: 'lz-progress 0.62s cubic-bezier(0.22,1,0.36,1) forwards' }}
           aria-hidden="true"
         />
@@ -178,7 +163,6 @@ export default function App() {
         route={route}
         cartCount={cart.count}
         onCart={() => setCartOpen(true)}
-        solid={busy}
       />
 
       <div key={route} className="animate-pageIn">
@@ -195,7 +179,7 @@ export default function App() {
           {route === '/estudio' && <StudioPage />}
           {productId && <ProductPage productId={productId} onAdd={handleAdd} />}
           {route === '/' && (
-            <Home onPreview={handlePreview} onOpenBox={(price, name) => setBox({ price, name })} onBuyCard={handleBuyCard} />
+             <Home onPreview={handlePreview} />
           )}
         </Suspense>
       </div>
@@ -213,13 +197,11 @@ export default function App() {
       />
       {checkout && (
         <Checkout
-          total={checkout.mode === 'pedido' ? checkout.summary.total : checkout.total}
-          pointsEarned={checkout.mode === 'pedido' ? checkout.summary.points : checkout.points}
-          summary={checkout.mode === 'pedido' ? checkout.summary : undefined}
+           total={checkout.total}
+           summary={checkout}
           onDone={() => setCheckout(null)}
         />
       )}
-      {box && <BoxModal boxPrice={box.price} boxName={box.name} onClose={() => setBox(null)} />}
       <LoadingScreen open={loading} />
     </div>
   );

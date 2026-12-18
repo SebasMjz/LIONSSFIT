@@ -22,13 +22,10 @@ export default {
           500: '#F03E1E',
         },
         brand: {
-          volt: '#B9FF52',
-          coral: '#FF8066',
-          electric: '#4C6FFF',
-          violet: '#A855F7',
-          sun: '#FFD84D',
-          pink: '#FF7BB0',
-          teal: '#25D0B8',
+          navy: '#20364A',
+          slate: '#496780',
+          clay: '#B8755A',
+          sage: '#5D817C',
         },
       },
       fontFamily: {

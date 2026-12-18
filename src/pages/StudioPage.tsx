@@ -4,6 +4,7 @@ import GarmentStudio from '../components/GarmentStudio';
 import { GARMENTS, type GarmentDef } from '../data/garments';
 import { brandStyle } from '../data/theme';
 import Reveal from '../components/Reveal';
+import AnimatedText from '../components/AnimatedText';
 
 const STEPS = [
   {
@@ -19,7 +20,7 @@ const STEPS = [
   {
     icon: Shapes,
     title: 'Cambiá color y corte',
-    text: 'Ocho colores, cinco siluetas y el ajuste de marca para cambiar la identidad de la pieza al instante.',
+    text: 'Colores neutros y tres siluetas para explorar el diseño desde todos los ángulos.',
   },
 ];
 
@@ -30,9 +31,7 @@ export default function StudioPage() {
   return (
     <main className="bg-white pt-20 text-black">
       {/* cabecera */}
-      <section className="relative overflow-hidden border-b border-black/10 bg-[#f3f3ef] py-14 sm:py-20">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border-[30px] border-brand-volt/60" />
-        <div className="absolute -left-16 bottom-[-6rem] h-64 w-64 rounded-full border-[26px] border-brand-violet/40" />
+      <section className="relative overflow-hidden border-b border-black/10 bg-[#f4f4f1] py-14 sm:py-20">
 
         <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
           <Reveal>
@@ -46,17 +45,17 @@ export default function StudioPage() {
             <div className="mt-7 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-black/50">
-                  Leozma studio / modelos interactivos
+                  LIONSSFIT studio / modelos interactivos
                 </p>
                 <h1 className="mt-4 font-display text-[16vw] leading-[0.78] tracking-[-0.08em] sm:text-8xl lg:text-[8.5rem]">
-                  MÍRALA<br />
-                  <span className="text-black/25">EN 3D.</span>
+                  <AnimatedText text="MÍRALA" /><br />
+                  <AnimatedText text="EN 3D." className="text-[#788481]" delay={120} />
                 </h1>
               </div>
               <div className="max-w-sm">
                 <p className="text-base leading-relaxed text-black/65">
-                  Cinco prendas modeladas en 3D, listas para girar, pintar y mirar desde cualquier ángulo
-                  antes de que lleguen a tu casa.
+                  Tres siluetas interactivas para explorar cortes y colores. Una vista conceptual
+                  para descubrir el estilo antes de elegir tu prenda.
                 </p>
                 <a
                   href="/tienda"
@@ -80,11 +79,11 @@ export default function StudioPage() {
             </Reveal>
 
             <Reveal delay={140} className="min-w-0">
-              <div className="flex h-full flex-col justify-between border border-black/10 bg-[#f6f6f4] p-6 sm:p-8">
+              <div className="flex h-full flex-col justify-between border border-black/10 bg-[#f6f6f4] p-6 text-black sm:p-8">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-black/45">
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: style.color }} />
+                      <span className="h-2 w-2" style={{ backgroundColor: style.color }} />
                       {style.name} / {style.tagline}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/35">
@@ -113,7 +112,7 @@ export default function StudioPage() {
                   </div>
 
                   <ul className="mt-6 space-y-2 border-t border-black/10 pt-5 text-xs text-black/60">
-                    <li>— Ropa original, pedido directo</li>
+                    <li>— Diseño LIONSSFIT</li>
                     <li>— Envíos a todo Bolivia</li>
                     <li>— Tallas XS a XL según disponibilidad</li>
                   </ul>
@@ -125,7 +124,7 @@ export default function StudioPage() {
                 >
                   <span
                     className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                    style={{ backgroundColor: style.color }}
+                    style={{ backgroundColor: '#d4d4d4' }}
                     aria-hidden="true"
                   />
                   <span className="relative">Comprar en la tienda</span>
@@ -141,7 +140,7 @@ export default function StudioPage() {
               <Reveal key={step.title} delay={index * 90}>
                 <div className="h-full bg-white p-6 sm:p-7">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-white">
+                    <span className="flex h-11 w-11 items-center justify-center border border-black bg-black text-white">
                       <step.icon className="h-5 w-5" />
                     </span>
                     <span className="font-display text-2xl text-black/20">0{index + 1}</span>

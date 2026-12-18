@@ -21,7 +21,7 @@ export default function SmartImage({ src, alt, placeholder = '#ececea', classNam
 
   return (
     <span className={`relative block overflow-hidden ${className}`} style={{ backgroundColor: placeholder }}>
-      {!loaded && !failed && <span className="absolute inset-0 lz-shimmer" aria-hidden="true" />}
+       {!loaded && !failed && <span className="absolute inset-0 lz-shimmer-light" aria-hidden="true" />}
       {!failed ? (
         <img
           src={src}
@@ -34,7 +34,7 @@ export default function SmartImage({ src, alt, placeholder = '#ececea', classNam
         />
       ) : (
         <span className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#f2f2f0,#e4e4e0)] text-[10px] font-bold uppercase tracking-[0.2em] text-black/35">
-          Leozma
+           LIONSSFIT
         </span>
       )}
     </span>

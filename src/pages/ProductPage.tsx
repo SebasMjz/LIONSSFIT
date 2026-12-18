@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Box, ChevronRight, Heart, Image as ImageIcon, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
 import { formatBs, type Product } from '../data/catalog';
-import { brandStyle } from '../data/theme';
 import { useCatalog } from '../state/CatalogContext';
 import SmartImage from '../components/SmartImage';
 import Reveal from '../components/Reveal';
+import AnimatedText from '../components/AnimatedText';
+import ProductZoomImage from '../components/ProductZoomImage';
 import GarmentStudio from '../components/GarmentStudio';
 import { navigate, productRoute } from '../lib/router';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 
 const DESCRIPTIONS: Record<string, string> = {
-  hoodies: 'Hoodie de entrenamiento con caída oversized, tejido suave y capucha amplia. Sirve para el calentamiento, para la calle y para los días de descanso.',
-  camisetas: 'Camiseta técnica de secado rápido con costuras planas. Ajuste que acompaña el movimiento sin apretar, del calentamiento a la última serie.',
+  hoodies: 'Un hoodie de la colección LIONSSFIT pensado para acompañarte en tus días de entrenamiento y descanso.',
+  camisetas: 'Una camiseta de la colección LIONSSFIT para llevar a tu manera, dentro y fuera del entrenamiento.',
   tanques: 'Tank de corte amplio para dejar libre la movilidad del hombro. Tejido transpirable que aguanta la sesión más larga.',
   leggings: 'Leggings de compresión con cintura alta que no se mueve durante la serie. Tejido opaco, elástico y suave al tacto.',
   sudaderas: 'Sudadera de peso medio con interior afelpado. Abriga sin sumar volumen: ideal para salir del gym o entrenar en frío.',
-  shorts: 'Short de entrenamiento con interior de malla y cintura elástica. Libertad total para piernas, sentadillas y sprints.',
+  shorts: 'Short de la colección LIONSSFIT para moverte con comodidad y estilo.',
   accesorios: 'Pieza complementaria de la colección, terminaciones reforzadas y el mismo estándar de calidad que el resto de la línea.',
 };
 
@@ -55,14 +56,13 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
       <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 pt-20 text-center text-black">
         <p className="font-display text-5xl tracking-[-0.06em]">PRENDA NO ENCONTRADA</p>
         <p className="mt-4 text-sm text-black/55">Puede que se haya agotado o el enlace esté viejo.</p>
-        <a href="/tienda" className="mt-8 bg-black px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white">
+        <a href="/tienda" className="mt-8 bg-black px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition hover:bg-black/80">
           Volver a la tienda
         </a>
       </main>
     );
   }
 
-  const style = brandStyle(product.brand);
   const gallery = product.images;
   const has3d = Boolean(product.model3d);
   const soldOut = product.stock <= 0;
@@ -76,7 +76,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
   const goPhoto = (delta: number) => setPhoto((i) => (i + delta + gallery.length) % gallery.length);
 
   return (
-    <main className="bg-white pt-20 text-black">
+    <main className="bg-[#f3f1eb] pt-20 text-[#20282c]">
       <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
         {/* migas de pan */}
         <nav className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">
@@ -85,22 +85,22 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
           <a href="/tienda" className="transition hover:text-black">Tienda</a>
           <ChevronRight className="h-3 w-3" />
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: style.color }} />
+              <span className="h-2 w-2 bg-[#b8755a]" />
             {product.brand}
           </span>
           <ChevronRight className="h-3 w-3" />
           <span className="text-black">{product.name}</span>
         </nav>
 
-        <div className="mt-7 grid gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-14">
+        <div className="mt-7 grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-14">
           {/* ---------- media ---------- */}
-          <section>
+          <section className="min-w-0">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div className="flex gap-1 bg-[#f3f3ef] p-1">
                 <button
                   onClick={() => setMedia('foto')}
                   className={`flex items-center gap-2 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] transition ${
-                    media === 'foto' ? 'bg-black text-white' : 'text-black/55 hover:text-black'
+                     media === 'foto' ? 'bg-[#20364a] text-white' : 'text-black/55 hover:text-black'
                   }`}
                 >
                   <ImageIcon className="h-3.5 w-3.5" /> Fotos
@@ -109,7 +109,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                   <button
                     onClick={() => setMedia('3d')}
                     className={`flex items-center gap-2 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] transition ${
-                      media === '3d' ? 'bg-black text-white' : 'text-black/55 hover:text-black'
+                       media === '3d' ? 'bg-[#20364a] text-white' : 'text-black/55 hover:text-black'
                     }`}
                   >
                     <Box className="h-3.5 w-3.5" /> Ver en 3D
@@ -117,7 +117,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                 )}
               </div>
               <p className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-black/40 sm:block">
-                {media === 'foto' ? `${gallery.length} fotos · prenda real` : 'Arrastrá para girar · rueda para zoom'}
+                 {media === 'foto' ? `${gallery.length} ${gallery.length === 1 ? 'foto' : 'fotos'} · prenda real` : 'Arrastrá para girar · rueda para zoom'}
               </p>
             </div>
 
@@ -125,15 +125,14 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
               <>
                 {/* contenedor fijo: cambiar de foto no mueve el layout */}
                 <div className="relative h-[420px] overflow-hidden bg-[#f1f1ef] sm:h-[560px] lg:h-[660px]">
-                  <img
-                    key={photo}
+                  <ProductZoomImage
+                    key={`${product.id}-${photo}`}
                     src={gallery[photo]}
                     alt={`${product.name} — foto ${photo + 1}`}
-                    className="lz-fade absolute inset-0 h-full w-full object-cover grayscale-[0.12]"
                   />
                   <span
                     className="absolute left-0 top-0 h-1.5 w-24"
-                    style={{ backgroundColor: style.color }}
+                    style={{ backgroundColor: '#b8755a' }}
                     aria-hidden="true"
                   />
                   {gallery.length > 1 && (
@@ -158,7 +157,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                     {photo + 1} / {gallery.length}
                   </span>
                   {product.tag && (
-                    <span className="absolute left-4 top-5 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-widest shadow-sm">
+                    <span className="absolute left-4 top-5 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-black shadow-sm">
                       {product.tag}
                     </span>
                   )}
@@ -171,7 +170,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                       key={src}
                       onClick={() => setPhoto(index)}
                       className={`h-20 w-16 shrink-0 overflow-hidden border-2 transition sm:h-24 sm:w-20 ${
-                        index === photo ? 'border-black' : 'border-black/10 opacity-65 hover:opacity-100'
+                         index === photo ? 'border-[#20364a]' : 'border-black/10 opacity-65 hover:opacity-100'
                       }`}
                       aria-label={`Ver foto ${index + 1}`}
                     >
@@ -179,6 +178,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                     </button>
                   ))}
                 </div>
+                <p className="mt-2 text-[11px] text-black/55">Acercá el cursor para ver detalles · En celular, tocá la foto y arrastrá.</p>
               </>
             ) : (
               <GarmentStudio initial={product.model3d} hidePicker className="border-black/10" />
@@ -186,14 +186,14 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
           </section>
 
           {/* ---------- compra ---------- */}
-          <section>
+           <section className="min-w-0 bg-[#faf9f6] p-5 sm:p-7">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-black/50">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: style.color }} />
+              <span className="h-2.5 w-2.5 bg-[#b8755a]" />
               {product.brand} · {product.drop}
             </div>
 
             <h1 className="mt-4 font-display text-4xl leading-[0.9] tracking-[-0.05em] sm:text-6xl">
-              {product.name.toUpperCase()}
+               <AnimatedText text={product.name.toUpperCase()} />
             </h1>
 
             <div className="mt-6 flex flex-wrap items-baseline gap-3">
@@ -201,7 +201,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
               {product.oldPrice && (
                 <>
                   <span className="text-base text-black/40 line-through">{formatBs(product.oldPrice)}</span>
-                  <span className="bg-brand-coral px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-black">
+                  <span className="bg-[#e6e6e2] px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-black">
                     Ahorrás {formatBs(product.oldPrice - product.price)}
                   </span>
                 </>
@@ -211,15 +211,15 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             {/* estado del stock */}
             <div className="mt-4 flex flex-wrap gap-2">
               {soldOut ? (
-                <span className="bg-red-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-red-500">
+                <span className="bg-red-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-red-600">
                   Agotado
                 </span>
               ) : lowStock ? (
-                <span className="bg-amber-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">
+                <span className="bg-amber-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">
                   Últimas {product.stock} unidades
                 </span>
               ) : (
-                <span className="bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600">
+                <span className="bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
                   En stock · {product.stock} unidades
                 </span>
               )}
@@ -227,17 +227,17 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="flex items-center gap-2 bg-[#f3f3ef] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/55">
-                <ImageIcon className="h-3.5 w-3.5" /> {gallery.length} fotos
+                 <ImageIcon className="h-3.5 w-3.5" /> {gallery.length} {gallery.length === 1 ? 'foto' : 'fotos'}
               </span>
               {has3d ? (
                 <button
                   onClick={() => setMedia('3d')}
-                  className="flex items-center gap-2 bg-black px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-black/75"
+                  className="flex items-center gap-2 bg-[#20364a] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-[#304e63]"
                 >
                   <Box className="h-3.5 w-3.5" /> Mirar en 3D
                 </button>
               ) : (
-                <span className="border border-black/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/35">
+                <span className="border border-black/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
                   Sin modelo 3D
                 </span>
               )}
@@ -249,7 +249,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             <div className="mt-8 border-t border-black/10 pt-6">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Selecciona tu talla</span>
-                <button className="flex items-center gap-1 text-xs underline underline-offset-4">Guía de tallas</button>
+                <a href="https://wa.me/59176355469" target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs underline underline-offset-4">Consultar mi talla</a>
               </div>
               <div className="mt-4 grid grid-cols-5 gap-2">
                 {SIZES.map((item) => (
@@ -257,7 +257,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                     key={item}
                     onClick={() => setSize(item)}
                     className={`h-12 border text-sm font-bold transition ${
-                      size === item ? 'border-black bg-black text-white' : 'border-black/15 hover:border-black'
+                       size === item ? 'border-[#20364a] bg-[#20364a] text-white' : 'border-black/15 hover:border-[#20364a]'
                     }`}
                   >
                     {item}
@@ -291,13 +291,13 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                 onClick={add}
                 disabled={soldOut}
                 className={`group relative flex h-14 flex-1 items-center justify-center gap-3 overflow-hidden px-5 font-display text-sm transition ${
-                  soldOut ? 'cursor-not-allowed bg-black/30 text-white' : 'bg-black text-white hover:text-black'
+                  soldOut ? 'cursor-not-allowed bg-black/15 text-black/45' : 'bg-[#20364a] text-white hover:text-black'
                 }`}
               >
                 {!soldOut && (
                   <span
                     className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                    style={{ backgroundColor: style.color }}
+                    style={{ backgroundColor: '#d6c6b7' }}
                     aria-hidden="true"
                   />
                 )}
@@ -306,7 +306,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
               </button>
               <button
                 onClick={() => setSaved(!saved)}
-                className={`flex h-14 w-14 items-center justify-center border transition ${saved ? 'border-black bg-black text-white' : 'border-black/15 hover:border-black'}`}
+                className={`flex h-14 w-14 items-center justify-center border transition ${saved ? 'border-[#20364a] bg-[#20364a] text-white' : 'border-black/15 hover:border-[#20364a]'}`}
                 aria-label="Guardar prenda"
               >
                 <Heart className={`h-5 w-5 ${saved ? 'fill-current' : ''}`} />
@@ -319,14 +319,14 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                 <Truck className="h-5 w-5 shrink-0" />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em]">Envíos a todo Bolivia</p>
-                  <p className="mt-0.5 text-xs text-black/50">24 a 72 horas según ciudad</p>
+                  <p className="mt-0.5 text-xs text-black/50">Consultá tiempos de entrega para tu ciudad</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 bg-white p-4">
                 <ShieldCheck className="h-5 w-5 shrink-0" />
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em]">Original garantizado</p>
-                  <p className="mt-0.5 text-xs text-black/50">Pedido directo con la marca</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em]">Diseño LIONSSFIT</p>
+                  <p className="mt-0.5 text-xs text-black/50">Ropa con identidad propia</p>
                 </div>
               </div>
             </div>
@@ -364,14 +364,14 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
       </div>
 
       {/* ---------- recomendaciones ---------- */}
-      <section className="border-t border-black/10 bg-[#f6f6f4] py-16">
+      <section className="border-t border-black/10 bg-[#e8e4db] py-16">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black pb-6">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/50">Para combinar con esta</p>
                 <h2 className="mt-3 font-display text-4xl leading-[0.9] tracking-[-0.06em] sm:text-6xl">
-                  TAMBIÉN TE PUEDE<span className="text-black/25"> INTERESAR.</span>
+                  TAMBIÉN TE PUEDE<span className="text-[#667873]"> INTERESAR.</span>
                 </h2>
               </div>
               <a
@@ -385,27 +385,19 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
 
           <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {related.map((item, index) => {
-              const itemStyle = brandStyle(item.brand);
-              const accent = itemStyle.color;
               return (
                 <Reveal key={item.id} delay={index * 80}>
                   <button
                     onClick={() => navigate(productRoute(item.id))}
                     className="group block w-full text-left"
                   >
-                    <div className="relative aspect-[0.78] overflow-hidden bg-[#f1f1ef]">
-                      <span className="absolute inset-x-0 top-0 z-10 h-1.5" style={{ backgroundColor: accent }} aria-hidden="true" />
+                    <div className="relative aspect-[0.78] overflow-hidden bg-[#e0dbd2]">
                       <SmartImage
                         src={item.image}
                         alt={item.name}
-                        placeholder={accent}
+                        placeholder="#e0dbd2"
                         className="absolute inset-0 h-full w-full"
-                        imgClassName="grayscale-[0.14] transition duration-700 group-hover:scale-105 group-hover:grayscale-0"
-                      />
-                      <span
-                        className="absolute right-3 top-3 h-3 w-3 rounded-full"
-                        style={{ backgroundColor: itemStyle.color, outline: '2px solid #fff' }}
-                        title={itemStyle.name}
+                        imgClassName="transition duration-700 group-hover:scale-105"
                       />
                       {item.model3d && (
                         <span className="absolute bottom-3 left-3 bg-black px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-white">
@@ -416,7 +408,7 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
                         Ver prenda
                       </div>
                     </div>
-                    <div className="pt-3">
+                    <div className="bg-[#f8f7f3] p-3">
                       <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-black/45">
                         <span className="truncate">{item.brand}</span>
                         <span className="h-1 w-1 shrink-0 rounded-full bg-black/30" />
@@ -433,10 +425,10 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
 
           {/* salida a las otras vistas */}
           <div className="mt-12 grid gap-3 sm:grid-cols-2">
-            <a href="/novedades" className="group relative flex items-center justify-between overflow-hidden bg-black p-6 text-white">
+            <a href="/novedades" className="group relative flex items-center justify-between overflow-hidden bg-[#17171a] p-6 text-white">
               <span
                 className="absolute inset-y-0 left-0 w-0 transition-all duration-500 group-hover:w-full"
-                style={{ backgroundColor: '#B9FF52' }}
+                style={{ backgroundColor: '#d4d4d4' }}
                 aria-hidden="true"
               />
               <span className="relative">
@@ -450,12 +442,12 @@ export default function ProductPage({ productId, onAdd }: ProductPageProps) {
             <a href="/estudio" className="group relative flex items-center justify-between overflow-hidden border border-black/15 bg-white p-6">
               <span className="relative">
                 <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-black/45">
-                  <Box className="h-3.5 w-3.5" /> Cinco prendas para girar
+                  <Box className="h-3.5 w-3.5" /> Tres siluetas para girar
                 </span>
                 <span className="mt-1 block font-display text-2xl">ESTUDIO 3D</span>
               </span>
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-full transition group-hover:rotate-45" style={{ backgroundColor: '#A855F7' }}>
-                <ArrowRight className="h-5 w-5 text-white" />
+              <span className="relative flex h-11 w-11 items-center justify-center border border-black/20 transition group-hover:translate-x-1">
+                <ArrowRight className="h-5 w-5 text-black" />
               </span>
             </a>
           </div>

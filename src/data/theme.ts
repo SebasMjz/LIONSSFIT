@@ -1,17 +1,17 @@
 /**
- * Sistema de color de Leozma.
- * El blanco domina; los colores se usan como acentos por marca, drop y categoría.
- * Para sumar una marca nueva: agregá una entrada en BRAND_STYLES y listo.
+ * Sistema de color de LIONSSFIT.
+ * Base carbón y blanco para la tienda. Los drops usan una escala neutra;
+ * el azul marino del panel se configura por separado en Tailwind.
  */
 
 export const PALETTE = {
-  volt: '#B9FF52',
-  coral: '#FF8066',
-  electric: '#4C6FFF',
-  violet: '#A855F7',
-  sun: '#FFD84D',
-  pink: '#FF7BB0',
-  teal: '#25D0B8',
+  volt: '#E5E5E5',
+  coral: '#777777',
+  electric: '#A3A3A3',
+  violet: '#555555',
+  sun: '#D4D4D4',
+  pink: '#BBBBBB',
+  teal: '#888888',
   ink: '#0A0A0B',
   paper: '#FFFFFF',
 } as const;
@@ -25,85 +25,31 @@ export interface BrandStyle {
   ink: string;
   /** Descriptor corto: "Performance · Gym" */
   tagline: string;
-  /** Cantidad de productos que manejamos de esa marca (si la conocemos). */
+  /** Dato opcional usado por vistas informativas. */
   count?: number;
   origin: string;
 }
 
-/** Marcas con las que trabajamos: traemos ropa original por pedido. */
+/** Marca propia. */
 export const BRAND_STYLES: Record<string, BrandStyle> = {
-  YoungLA: {
-    name: 'YoungLA',
-    color: PALETTE.electric,
-    soft: '#eef1ff',
+  LIONSSFIT: {
+    name: 'LIONSSFIT',
+    color: PALETTE.ink,
+    soft: '#f3f3f3',
     ink: '#0A0A0B',
-    tagline: 'Gymwear · Streetwear',
-    count: 223,
-    origin: 'Los Ángeles',
-  },
-  'Breathe Divinity': {
-    name: 'Breathe Divinity',
-    color: PALETTE.violet,
-    soft: '#f6efff',
-    ink: '#0A0A0B',
-    tagline: 'Oversize · Calle',
-    count: 21,
-    origin: 'Streetwear',
-  },
-  'Civil Regime': {
-    name: 'Civil Regime',
-    color: PALETTE.pink,
-    soft: '#fff0f6',
-    ink: '#0A0A0B',
-    tagline: 'Streetwear · Los Ángeles',
-    count: 11,
-    origin: 'Los Ángeles',
-  },
-  Gymshark: {
-    name: 'Gymshark',
-    color: PALETTE.volt,
-    soft: '#f2ffdd',
-    ink: '#0A0A0B',
-    tagline: 'Performance · Gym',
-    count: 89,
-    origin: 'Reino Unido',
-  },
-  'Darc Sport': {
-    name: 'Darc Sport',
-    color: PALETTE.teal,
-    soft: '#e6fbf7',
-    ink: '#0A0A0B',
-    tagline: 'Streetwear · Edge',
-    count: 11,
-    origin: 'California',
-  },
-  'Controlled Insanity': {
-    name: 'Controlled Insanity',
-    color: PALETTE.sun,
-    soft: '#fff8dd',
-    ink: '#0A0A0B',
-    tagline: 'Entrenamiento · Fuerza',
-    count: 2,
-    origin: 'Gym',
-  },
-  Dfyne: {
-    name: 'Dfyne',
-    color: PALETTE.coral,
-    soft: '#fff0eb',
-    ink: '#0A0A0B',
-    tagline: 'Performance · Mujer',
-    origin: 'Reino Unido',
+    tagline: 'Diseño propio · Calidad',
+    origin: 'Bolivia',
   },
 };
 
 export const BRAND_NAMES = Object.keys(BRAND_STYLES);
 
 export const FALLBACK_BRAND: BrandStyle = {
-  name: 'Leozma',
-  color: PALETTE.electric,
-  soft: '#eef1ff',
+  name: 'LIONSSFIT',
+  color: PALETTE.ink,
+  soft: '#f3f3f3',
   ink: '#0A0A0B',
-  tagline: 'Selected',
+  tagline: 'Diseño propio',
   origin: 'Bolivia',
 };
 
@@ -112,15 +58,14 @@ export function brandStyle(brand?: string): BrandStyle {
   return BRAND_STYLES[brand] ?? { ...FALLBACK_BRAND, name: brand };
 }
 
-/** Color asignado a cada drop: así los cards nunca se ven todos iguales. */
+/** Tonos monocromáticos de cada drop. */
 export const DROP_STYLES: Record<string, { color: string; label: string }> = {
-  'Drop 04: Volt Season': { color: PALETTE.volt, label: 'Volt Season' },
-  'Drop 03: Iron Mind': { color: PALETTE.sun, label: 'Iron Mind' },
-  'Drop 02: Street Lift': { color: PALETTE.electric, label: 'Street Lift' },
-  'Legacy Sale': { color: PALETTE.pink, label: 'Legacy Sale' },
+  'Drop 01: Essentials': { color: '#191919', label: 'Essentials' },
+  'Drop 02: After Hours': { color: '#666666', label: 'After Hours' },
+  'Drop 03: Studio': { color: '#999999', label: 'Studio' },
 };
 
-const DROP_FALLBACK_COLORS = [PALETTE.volt, PALETTE.coral, PALETTE.electric, PALETTE.violet, PALETTE.sun, PALETTE.pink, PALETTE.teal];
+const DROP_FALLBACK_COLORS = ['#333333', '#555555', '#777777', '#444444', '#666666'];
 
 /**
  * Color + etiqueta de un drop. Si el drop se creó desde el panel y no está en
@@ -154,12 +99,9 @@ export function productAccent(product: { drop: string; brand: string }): string 
 
 /** Swatches disponibles en el visor 3D. */
 export const GARMENT_COLORS: { key: string; label: string; color: string }[] = [
-  { key: 'volt', label: 'Volt', color: PALETTE.volt },
-  { key: 'coral', label: 'Coral', color: PALETTE.coral },
-  { key: 'electric', label: 'Cobalto', color: PALETTE.electric },
-  { key: 'violet', label: 'Violeta', color: PALETTE.violet },
-  { key: 'sun', label: 'Sol', color: PALETTE.sun },
-  { key: 'pink', label: 'Rosa', color: PALETTE.pink },
+  { key: 'graphite', label: 'Grafito', color: '#565656' },
+  { key: 'stone', label: 'Piedra', color: '#B7ADA2' },
+  { key: 'ash', label: 'Ceniza', color: '#888888' },
   { key: 'ink', label: 'Negro', color: '#141416' },
   { key: 'paper', label: 'Blanco', color: '#F4F4F1' },
 ];

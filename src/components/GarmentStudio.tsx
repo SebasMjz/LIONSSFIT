@@ -923,7 +923,7 @@ export default function GarmentStudio({
 
         {/* HUD superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4 sm:p-5">
-          <div className="pointer-events-auto flex items-center gap-2 bg-white/85 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] backdrop-blur">
+           <div className="pointer-events-auto flex items-center gap-2 bg-white/85 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-black backdrop-blur">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: style.color }} />
             {style.name} / {style.tagline}
           </div>
@@ -960,8 +960,7 @@ export default function GarmentStudio({
         {!hidePicker && (
           <div className="lz-hide-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {GARMENTS.map((item) => {
-              const itemStyle = brandStyle(item.brand);
-              const active = item.id === garment;
+               const active = item.id === garment;
               return (
                 <button
                   key={item.id}
@@ -970,7 +969,7 @@ export default function GarmentStudio({
                     active ? 'border-black bg-black text-white' : 'border-black/15 bg-white text-black/55 hover:border-black hover:text-black'
                   }`}
                 >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: itemStyle.color }} />
+                   <span className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'bg-black/40'}`} />
                   {item.label}
                 </button>
               );

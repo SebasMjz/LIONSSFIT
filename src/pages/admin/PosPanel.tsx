@@ -33,7 +33,7 @@ interface TicketLine {
 
 /** Chip de stock: verde >3, ámbar 1-3, rojo si no queda nada. */
 const stockChip = (stock: number) =>
-  stock === 0 ? 'bg-red-50 text-red-500' : stock <= 3 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600';
+  stock === 0 ? 'bg-red-50 text-red-500' : stock <= 3 ? 'bg-[#B8755A]/15 text-[#8A4F3B]' : 'bg-[#8E9A81]/20 text-[#55624A]';
 
 const stockLabel = (stock: number) => (stock === 0 ? 'Agotado' : `${stock} u.`);
 
@@ -212,8 +212,8 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
       {done ? (
         <div className="flex justify-center py-4">
           <div className={`${cardCls} w-full max-w-md p-8 text-center`}>
-            <span className="mx-auto flex h-14 w-14 items-center justify-center bg-emerald-50">
-              <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+            <span className="mx-auto flex h-14 w-14 items-center justify-center bg-[#8E9A81]/20">
+              <CheckCircle2 className="h-7 w-7 text-[#55624A]" />
             </span>
             <h2 className="mt-5 font-display text-3xl leading-none text-black">VENTA REGISTRADA</h2>
             <p className="mt-3 text-sm text-black/50">
@@ -231,7 +231,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
               </div>
               <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-black/50">Ganancia</dt>
-                <dd className="font-semibold text-emerald-600">{formatBs(done.profit)}</dd>
+                <dd className="font-semibold text-[#55624A]">{formatBs(done.profit)}</dd>
               </div>
             </dl>
 
@@ -264,7 +264,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                       onClick={() => setCategory(item.id)}
                       className={`shrink-0 border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] transition ${
                         active
-                          ? 'border-black bg-black/5 text-black shadow-[inset_0_-3px_0_#B9FF52]'
+                           ? 'border-black bg-black/5 text-black shadow-[inset_0_-3px_0_#20364A]'
                           : 'border-black/10 bg-white text-black/50 hover:border-black/40 hover:text-black'
                       }`}
                     >
@@ -289,7 +289,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                   >
                     <div className="relative h-36 w-full shrink-0">
                       <img src={product.image} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
-                      {product.offer && <span className="absolute left-2 top-2 bg-brand-volt px-2 py-1 text-[10px] font-bold text-black">{product.tag}</span>}
+                       {product.offer && <span className="absolute left-2 top-2 bg-[#20364A] px-2 py-1 text-[10px] font-bold text-white">{product.tag}</span>}
                     </div>
                     <div className="flex min-h-0 flex-1 flex-col p-2">
                       <p className="line-clamp-2 text-sm font-semibold leading-tight text-black" title={product.name}>
@@ -410,7 +410,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') applyCode();
                   }}
-                  placeholder="LEOZMA10"
+                   placeholder="LIONSS10"
                   className={`${fieldCls} uppercase`}
                 />
                 <button type="button" onClick={applyCode} className={`${btnPrimary} shrink-0`}>
@@ -420,15 +420,15 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
               {codeError && <p className="mt-2 bg-red-50 px-3 py-2 text-xs text-red-500">{codeError}</p>}
 
               {validCode && (
-                <div className="mt-2 flex items-center justify-between gap-2 bg-emerald-50 px-3 py-2">
-                    <span className="text-xs font-semibold text-emerald-600">Descuento {validCode.label}</span>
-                  <span className="flex items-center gap-2 text-xs font-bold text-emerald-600">
+                <div className="mt-2 flex items-center justify-between gap-2 bg-[#8E9A81]/20 px-3 py-2">
+                    <span className="text-xs font-semibold text-[#55624A]">Descuento {validCode.label}</span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#55624A]">
                     − {formatBs(codeAmount)}
                     <button
                       type="button"
                       onClick={removeCode}
                       aria-label="Quitar descuento"
-                      className="inline-flex h-5 w-5 items-center justify-center border border-emerald-200 bg-white text-emerald-600 transition hover:border-emerald-500"
+                      className="inline-flex h-5 w-5 items-center justify-center border border-[#8E9A81]/40 bg-white text-[#55624A] transition hover:border-[#8E9A81]"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -460,7 +460,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                 <span className="font-semibold text-black">{formatBs(subtotal)}</span>
               </div>
               {discount > 0 && (
-                <div className="flex items-center justify-between text-emerald-600">
+                <div className="flex items-center justify-between text-[#55624A]">
                   <span>Descuento {validCode ? validCode.label : 'manual'}</span>
                   <span className="font-semibold">− {formatBs(discount)}</span>
                 </div>
@@ -485,11 +485,11 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                       onClick={() => setPayment(item.id)}
                       className={`flex h-11 flex-col items-center justify-center gap-0.5 border px-1 text-[10px] font-bold uppercase tracking-[0.06em] transition ${
                         active
-                          ? 'border-black bg-black/5 text-black shadow-[inset_0_-3px_0_#B9FF52]'
+                           ? 'border-black bg-black/5 text-black shadow-[inset_0_-3px_0_#20364A]'
                           : 'border-black/15 bg-white text-black/50 hover:border-black/40 hover:text-black'
                       }`}
                     >
-                      <Icon className={`h-4 w-4 ${active ? 'text-brand-electric' : 'text-black/40'}`} />
+                      <Icon className={`h-4 w-4 ${active ? 'text-[#20364A]' : 'text-black/40'}`} />
                       <span className="max-w-full truncate">{item.label}</span>
                     </button>
                   );
@@ -508,12 +508,12 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
                     className={fieldCls}
                   />
                   {falta > 0 ? (
-                    <p className="mt-2 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-600">
+                    <p className="mt-2 bg-[#B8755A]/15 px-3 py-2 text-xs font-semibold text-[#8A4F3B]">
                       Faltan {formatBs(falta)}
                     </p>
                   ) : (
                     ticket.length > 0 && (
-                      <p className="mt-2 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-600">
+                      <p className="mt-2 bg-[#8E9A81]/20 px-3 py-2 text-xs font-semibold text-[#55624A]">
                         Cambio: {formatBs(recibidoNum - total)}
                       </p>
                     )
@@ -536,7 +536,7 @@ export default function PosPanel({ onBack }: { onBack: () => void }) {
           </aside>
           <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-black/10 bg-white p-3 shadow-lg lg:hidden">
             <div className="min-w-0 flex-1"><p className="text-[10px] uppercase tracking-widest text-black/45">{ticket.reduce((sum, line) => sum + line.qty, 0)} prendas</p><p className="font-display text-lg">{formatBs(total)}</p></div>
-            <button type="button" onClick={() => setMobileTicket(true)} className={btnPrimary}>Ver ticket · Cobrar</button>
+            <button type="button" onClick={() => setMobileTicket(true)} className={btnPrimary}><span className="sm:hidden">Ver ticket</span><span className="hidden sm:inline">Ver ticket · Cobrar</span></button>
           </div>
         </div>
       )}

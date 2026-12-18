@@ -3,13 +3,12 @@ import type { CheckoutSummary } from './CartDrawer';
 
 interface CheckoutProps {
   total: number;
-  pointsEarned: number;
   /** Si viene, es la confirmación de un pedido de la tienda: se registra la venta. */
   summary?: CheckoutSummary;
   onDone: () => void;
 }
 
-export default function Checkout({ total, pointsEarned, summary, onDone }: CheckoutProps) {
+export default function Checkout({ total, summary, onDone }: CheckoutProps) {
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4" onClick={onDone}>
       <div className="w-full max-w-md bg-white p-8 text-center text-black shadow-2xl animate-riseIn" onClick={(event) => event.stopPropagation()}>
@@ -33,7 +32,7 @@ export default function Checkout({ total, pointsEarned, summary, onDone }: Check
                 <span>{formatBs(summary.subtotal)}</span>
               </div>
               {summary.discount > 0 && (
-                <div className="flex justify-between gap-3 font-semibold text-emerald-600">
+                 <div className="flex justify-between gap-3 font-semibold text-black">
                   <span>Descuento{summary.discountCode ? ` (${summary.discountCode})` : ''}</span>
                   <span>− {formatBs(summary.discount)}</span>
                 </div>
@@ -45,12 +44,6 @@ export default function Checkout({ total, pointsEarned, summary, onDone }: Check
             </div>
           </div>
         )}
-
-        <div className="mt-4 border border-black/10 bg-[#f6f6f4] p-4">
-          <p className="text-xs uppercase tracking-widest text-black/45">Puntos acumulados</p>
-          <p className="font-display text-3xl">+{pointsEarned.toLocaleString('es-BO')} pts</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">Sobre el total con descuento</p>
-        </div>
 
         <button onClick={onDone} className="mt-6 w-full bg-black py-3.5 font-display text-white transition hover:bg-black/75">
           SEGUIR COMPRANDO

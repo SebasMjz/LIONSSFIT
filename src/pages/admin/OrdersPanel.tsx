@@ -5,10 +5,10 @@ import { useCatalog } from '../../state/CatalogContext';
 import { Modal, SectionHeader, btnGhost, cardCls } from './ui';
 
 const STAGES: { id: OrderStatus; title: string; color: string }[] = [
-  { id: 'nuevo', title: 'Nuevo', color: 'bg-brand-electric' },
-  { id: 'preparando', title: 'Preparando', color: 'bg-brand-coral' },
-  { id: 'en_camino', title: 'En camino', color: 'bg-brand-violet' },
-  { id: 'entregado', title: 'Entregado', color: 'bg-brand-volt' },
+  { id: 'nuevo', title: 'Nuevo', color: 'bg-[#20364A]' },
+  { id: 'preparando', title: 'Preparando', color: 'bg-[#B8755A]' },
+  { id: 'en_camino', title: 'En camino', color: 'bg-[#6E8296]' },
+  { id: 'entregado', title: 'Entregado', color: 'bg-[#8E9A81]' },
 ];
 
 /** Tablero de despacho: los pedidos web se registran también como ventas. */
@@ -53,7 +53,7 @@ export default function OrdersPanel() {
                         <button type="button" onClick={() => setOrderStatus(sale.id, STAGES[index - 1].id)} aria-label={`Retroceder ${sale.id}`} className="flex h-9 w-9 items-center justify-center border border-black/10 hover:border-black/40"><ArrowLeft className="h-4 w-4" /></button>
                       )}
                       {index < STAGES.length - 1 && (
-                        <button type="button" onClick={() => setOrderStatus(sale.id, STAGES[index + 1].id)} className="flex h-9 flex-1 items-center justify-center gap-1.5 bg-brand-volt px-2 text-[10px] font-bold uppercase text-ink-950 hover:bg-black hover:text-brand-volt">
+                         <button type="button" onClick={() => setOrderStatus(sale.id, STAGES[index + 1].id)} className="flex h-9 flex-1 items-center justify-center gap-1.5 bg-[#20364A] px-2 text-[10px] font-bold uppercase text-white hover:bg-[#16283A] hover:text-white">
                           {index === 2 ? <PackageCheck className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
                           {STAGES[index + 1].title}
                         </button>
@@ -89,7 +89,7 @@ export default function OrdersPanel() {
           <div className="border-t border-black/10 pt-3"><p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-black/45">Artículos</p>{selected.items.map((item, index) => <div key={`${item.productId}-${index}`} className="flex justify-between gap-3 py-1"><span>{item.qty} × {item.name}</span><span className="shrink-0">{formatBs(item.price * item.qty)}</span></div>)}</div>
           <div className="border-t border-black/10 pt-3"><p className="flex justify-between"><span>Subtotal</span><span>{formatBs(selected.subtotal)}</span></p><p className="mt-1 flex justify-between"><span>Descuento {selected.discountCode ? `· ${selected.discountCode}` : ''}</span><span>− {formatBs(selected.discount)}</span></p><p className="mt-2 flex justify-between font-display text-xl text-black"><span>Total</span><span>{formatBs(selected.total)}</span></p></div>
           {selected.history?.length ? <div className="border-t border-black/10 pt-3"><p className="text-[10px] font-bold uppercase tracking-widest text-black/45">Actividad</p>{selected.history.map((event, index) => <p key={index} className="mt-2 text-xs">{new Date(event.date).toLocaleString('es-BO')} · {event.action}</p>)}</div> : null}
-          <p className="border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Demo local: este pedido no incluye datos reales de destinatario ni dirección de envío.</p>
+          <p className="border border-[#B8755A]/30 bg-[#B8755A]/10 p-3 text-xs text-[#7A4A38]">Demo local: este pedido no incluye datos reales de destinatario ni dirección de envío.</p>
         </div>}
       </Modal>
     </div>

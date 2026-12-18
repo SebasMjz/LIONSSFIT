@@ -11,7 +11,7 @@ export interface AdminSession {
   at: number;
 }
 
-const STORAGE_KEY = 'leozma:admin-session';
+const STORAGE_KEY = 'lionssfit:admin-session';
 
 export function readSession(): AdminSession | null {
   try {
@@ -48,4 +48,4 @@ export function endSession() {
 }
 
 /** Credenciales que muestra la demo en la pantalla de login. */
-export const DEMO_CREDENTIALS = { email: 'admin@leozma.com', password: 'leozma2026' };
+export const DEMO_CREDENTIALS = { email: 'admin@lionssfit.com', password: 'lionssfit2026' };

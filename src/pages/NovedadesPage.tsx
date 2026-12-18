@@ -1,41 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CalendarClock, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { formatBs, type Product } from '../data/catalog';
-import { brandStyle, dropStyle, productAccent } from '../data/theme';
+import { dropStyle } from '../data/theme';
 import { useCatalog } from '../state/CatalogContext';
 import SmartImage from '../components/SmartImage';
 import Reveal from '../components/Reveal';
-
-function useCountdown(target: Date) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const diff = Math.max(0, target.getTime() - now);
-  return {
-    dias: Math.floor(diff / 86400000),
-    horas: Math.floor((diff / 3600000) % 24),
-    minutos: Math.floor((diff / 60000) % 60),
-    segundos: Math.floor((diff / 1000) % 60),
-  };
-}
-
-/** Próximo viernes 20:00 como fecha del siguiente drop. */
-function nextDropDate() {
-  const date = new Date();
-  const day = date.getDay();
-  const daysUntilFriday = (5 - day + 7) % 7;
-  date.setDate(date.getDate() + daysUntilFriday);
-  date.setHours(20, 0, 0, 0);
-  if (date.getTime() <= Date.now()) date.setDate(date.getDate() + 7);
-  return date;
-}
+import AnimatedText from '../components/AnimatedText';
 
 export default function NovedadesPage({ onPreview }: { onPreview: (product: Product) => void }) {
   const { products, drops } = useCatalog();
   const [drop, setDrop] = useState<string>('todos');
-  const countdown = useCountdown(nextDropDate());
 
   const fresh = useMemo(() => {
     const list = products.filter((product) => product.tag || product.drop === drops[0]);
@@ -46,18 +20,12 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
   const heroProducts = products.filter((product) => product.tag === 'Nuevo').slice(0, 3);
 
   return (
-    <main className="bg-white pt-20 text-black">
+    <main className="bg-[#f5f3ee] pt-20 text-[#20282c]">
       {/* cinta de color */}
-      <div className="flex h-1.5">
-        {drops.map((name) => (
-          <span key={name} className="h-full flex-1" style={{ backgroundColor: dropStyle(name).color }} />
-        ))}
-      </div>
+      <div className="h-1 bg-[#b8755a]" aria-hidden="true" />
 
       {/* cabecera de la vista */}
-      <section className="relative overflow-hidden bg-[#f3f3ef] py-16 sm:py-24">
-        <div className="absolute -left-20 top-10 h-72 w-72 rounded-full border-[26px] border-brand-volt/70" />
-        <div className="absolute -right-16 bottom-[-7rem] h-72 w-72 rounded-full border-[34px] border-brand-coral/40" />
+      <section className="relative overflow-hidden border-b border-black/10 bg-[#e8e4db] py-16 sm:py-24">
 
         <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
           <Reveal>
@@ -67,43 +35,38 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
 
             <div className="mt-7 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <h1 className="font-display text-[17vw] leading-[0.76] tracking-[-0.08em] sm:text-8xl lg:text-[9rem]">
-                NOVE<span className="text-black/25">DADES.</span>
+                <AnimatedText text="LOS" /> <AnimatedText text="DROPS." className="text-[#a96e56]" delay={100} />
               </h1>
               <div className="max-w-sm">
                 <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.3em] text-black/50">
-                  <Sparkles className="h-3.5 w-3.5" /> Vista dedicada / 2026
+                  <span className="h-px w-6 bg-black/40" aria-hidden="true" /> Colecciones / LIONSSFIT
                 </p>
                 <p className="mt-4 text-base leading-relaxed text-black/65">
-                  Todo lo que llegó esta semana, en un solo lugar. Filtrá por drop y mirá cada pieza antes de
-                  que se acabe.
+                  Colecciones LIONSSFIT, cada una con su propia actitud. Explorá las piezas
+                  y elegí las que van con vos.
                 </p>
-                <a href="/tienda" className="group mt-6 inline-flex items-center gap-3 bg-black px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition hover:bg-black/80">
+                <a href="/tienda" className="group mt-6 inline-flex items-center gap-3 bg-[#20364a] px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition hover:bg-[#304e63]">
                   Ir a la tienda <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </a>
               </div>
             </div>
           </Reveal>
 
-          {/* destacadas + countdown */}
+          {/* prendas destacadas y manifiesto */}
           <div className="mt-14 grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {heroProducts.map((product, index) => (
-                <Reveal key={product.id} delay={index * 90}>
-                  <button onClick={() => onPreview(product)} className="group block w-full text-left">
-                    <div className="relative aspect-[0.8] overflow-hidden bg-[#f1f1ef]">
-                      <span
-                        className="absolute inset-x-0 top-0 z-10 h-1.5"
-                        style={{ backgroundColor: productAccent(product) }}
-                        aria-hidden="true"
-                      />
+                <Reveal key={product.id} delay={index * 90} className={index === 0 ? 'col-span-2 sm:col-span-1' : ''}>
+                  <button onClick={() => onPreview(product)} className="group block w-full text-left transition-transform duration-500 hover:-translate-y-1">
+                    <div className={`relative overflow-hidden bg-[#d7d1c6] ${index === 0 ? 'aspect-[1.2] sm:aspect-[0.8]' : 'aspect-[0.8]'}`}>
                       <SmartImage
                         src={product.image}
                         alt={product.name}
-                        placeholder={productAccent(product)}
+                        placeholder="#d7d1c6"
                         className="absolute inset-0 h-full w-full"
-                        imgClassName="grayscale-[0.14] transition duration-700 group-hover:scale-105 group-hover:grayscale-0"
+                        imgClassName="transition duration-700 group-hover:scale-105"
                       />
-                      <span className="absolute left-2 top-2 bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-widest">
+                      <span className="absolute left-2 top-2 bg-white px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-black">
                         {product.tag}
                       </span>
                     </div>
@@ -115,29 +78,11 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
             </div>
 
             <Reveal delay={200}>
-              <div className="flex h-full flex-col justify-between bg-black p-6 text-white">
-                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
-                  <CalendarClock className="h-4 w-4" /> Próximo drop en
-                </div>
-                <div className="mt-6 grid grid-cols-4 gap-2">
-                  {[
-                    { value: countdown.dias, label: 'días' },
-                    { value: countdown.horas, label: 'hrs' },
-                    { value: countdown.minutos, label: 'min' },
-                    { value: countdown.segundos, label: 'seg' },
-                  ].map((unit) => (
-                    <div key={unit.label} className="bg-white/10 px-1 py-3 text-center">
-                      <p className="font-display text-2xl tabular-nums leading-none sm:text-3xl">
-                        {String(unit.value).padStart(2, '0')}
-                      </p>
-                      <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-white/45">
-                        {unit.label}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+              <div className="flex h-full flex-col justify-between bg-[#17171a] p-6 text-white">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">LIONSSFIT / colecciones</p>
+                <p className="mt-6 font-display text-4xl leading-none sm:text-5xl">CADA PIEZA<br />TIENE SU<br /><span className="text-white/40">MOMENTO.</span></p>
                 <p className="mt-6 text-sm leading-relaxed text-white/60">
-                  Cada viernes soltamos piezas nuevas. Los drops anteriores se agotan y no vuelven.
+                  Descubrí los drops actuales. Diseño, comodidad y una estética que habla por sí sola.
                 </p>
               </div>
             </Reveal>
@@ -146,13 +91,13 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
       </section>
 
       {/* filtros por drop */}
-      <section className="bg-white py-14 sm:py-20">
+      <section className="bg-[#f5f3ee] py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-5">
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setDrop('todos')}
-                className={`px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] transition ${drop === 'todos' ? 'bg-black text-white' : 'bg-[#f3f3ef] text-black/60 hover:bg-black/10'}`}
+                className={`px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] transition ${drop === 'todos' ? 'bg-[#20364a] text-white' : 'bg-[#faf9f6] text-black/70 hover:bg-[#e8e4db]'}`}
               >
                 Todos
               </button>
@@ -165,11 +110,10 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
                     onClick={() => setDrop(item)}
                     className="flex items-center gap-2 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.16em] transition"
                     style={{
-                      backgroundColor: active ? style.color : '#f3f3ef',
-                      color: active ? '#0A0A0B' : 'rgba(0,0,0,0.6)',
+                      backgroundColor: active ? '#20364a' : '#faf9f6',
+                      color: active ? '#ffffff' : 'rgba(0,0,0,0.6)',
                     }}
                   >
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: style.color }} />
                     {style.label}
                   </button>
                 );
@@ -181,21 +125,19 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
           {fresh.length > 0 ? (
             <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
               {fresh.map((product, index) => {
-                const style = brandStyle(product.brand);
                 return (
                   <Reveal key={product.id} delay={Math.min(index * 60, 420)}>
-                    <button onClick={() => onPreview(product)} className="group block w-full text-left">
-                      <div className="relative aspect-[0.78] overflow-hidden bg-[#f1f1ef]">
+                    <button onClick={() => onPreview(product)} className="group block w-full text-left transition-transform duration-500 hover:-translate-y-1">
+                      <div className="relative aspect-[0.78] overflow-hidden bg-[#e5e1d9]">
                         <SmartImage
                           src={product.image}
                           alt={product.name}
-                          placeholder={style.color}
+                          placeholder="#e5e1d9"
                           className="absolute inset-0 h-full w-full"
-                          imgClassName="grayscale-[0.2] transition duration-700 group-hover:scale-105 group-hover:grayscale-0"
+                          imgClassName="transition duration-700 group-hover:scale-105"
                         />
                         <span
-                          className="absolute left-3 top-3 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest"
-                          style={{ backgroundColor: productAccent(product) }}
+                          className="absolute left-3 top-3 bg-white px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-black"
                         >
                           {product.tag ?? 'Nuevo'}
                         </span>
@@ -203,8 +145,7 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
                           Ver prenda
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5 pt-3 text-[9px] font-bold uppercase tracking-[0.14em] text-black/45">
-                        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: style.color }} />
+                      <div className="flex items-center gap-1.5 pt-3 text-[9px] font-bold uppercase tracking-[0.14em] text-black/60">
                         {product.brand}
                       </div>
                       <h3 className="mt-1.5 truncate text-sm font-semibold">{product.name}</h3>
@@ -217,8 +158,8 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
           ) : (
             <div className="py-24 text-center">
               <p className="font-display text-3xl">ESE DROP YA SE AGOTÓ</p>
-              <p className="mt-3 text-sm text-black/55">Probá con otro drop, llegaron piezas nuevas esta semana.</p>
-              <button onClick={() => setDrop('todos')} className="mt-6 bg-black px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white">
+              <p className="mt-3 text-sm text-black/55">Probá con otro drop de la colección.</p>
+              <button onClick={() => setDrop('todos')} className="mt-6 bg-black px-6 py-4 text-xs font-bold uppercase tracking-[0.16em] text-white transition hover:bg-black/80">
                 Ver todas
               </button>
             </div>
@@ -226,14 +167,14 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
 
           {/* salida a la tienda */}
           <Reveal>
-            <div className="mt-16 flex flex-col items-start justify-between gap-6 bg-[#f3f3ef] p-7 sm:flex-row sm:items-center sm:p-10">
+            <div className="mt-16 flex flex-col items-start justify-between gap-6 border border-black/10 bg-[#f3f3ef] p-7 sm:flex-row sm:items-center sm:p-10">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-black/45">Siguiente vista</p>
                 <h2 className="mt-3 font-display text-4xl leading-[0.9] tracking-[-0.05em] sm:text-5xl">
                   TODO EL CATÁLOGO<span className="text-black/25">.</span>
                 </h2>
                 <p className="mt-3 max-w-md text-sm text-black/60">
-                  27 prendas, 7 marcas, filtros por género, marca, categoría y drop.
+                  Explorá todas las prendas LIONSSFIT y encontrá tu próximo favorito.
                 </p>
               </div>
               <a
@@ -242,7 +183,7 @@ export default function NovedadesPage({ onPreview }: { onPreview: (product: Prod
               >
                 <span
                   className="absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                  style={{ backgroundColor: '#4C6FFF' }}
+                  style={{ backgroundColor: '#d4d4d4' }}
                   aria-hidden="true"
                 />
                 <span className="relative">Abrir la tienda</span>
